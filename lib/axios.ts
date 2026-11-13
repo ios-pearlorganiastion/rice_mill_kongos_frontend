@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'https://rice-mill-kongos-backend.onrender.com',
+  // A build can point the app at another backend (e.g. staging) by setting NEXT_PUBLIC_API_BASE_URL.
+  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://rice-mill-kongos-backend.onrender.com',
   headers: {
     'Content-Type': 'application/json',
   },
