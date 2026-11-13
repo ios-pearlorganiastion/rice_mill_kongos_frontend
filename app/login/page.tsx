@@ -131,7 +131,7 @@ export default function LoginPage() {
 
   return (
     <div
-      className={`relative flex min-h-dvh flex-col font-sans transition-colors duration-500 overflow-hidden ${
+      className={`relative flex min-h-dvh flex-col font-sans overflow-hidden ${
         isDark ? 'dark bg-[#070d18] text-slate-100' : 'bg-[#eef5f1] text-slate-800'
       }`}
     >
@@ -289,7 +289,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => setThemeMode(isDark ? 'light' : 'dark')}
-            className="flex size-9 items-center justify-center rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-2xs cursor-pointer"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs cursor-pointer"
             title={isDark ? getT('switch_day_mode', 'Switch to Day Mode') : getT('switch_night_mode', 'Switch to Night Mode')}
           >
             {isDark ? (
@@ -311,7 +311,7 @@ export default function LoginPage() {
           <div className="anim-aura-pulse absolute -inset-1.5 rounded-3xl bg-gradient-to-r from-emerald-500/30 via-teal-500/20 to-amber-500/30 blur-xl pointer-events-none" />
 
           {/* Main Card Surface */}
-          <div className="relative w-full rounded-2xl border border-white/80 dark:border-slate-700/60 bg-white/85 dark:bg-slate-900/85 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl shadow-emerald-950/10 dark:shadow-black/70 transition-colors">
+          <div className="relative w-full rounded-2xl border border-white/80 dark:border-slate-700/60 bg-white/85 dark:bg-slate-900/85 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl shadow-emerald-950/10 dark:shadow-black/70">
             
             {/* Top Enterprise Accent Line */}
             <div className="absolute top-0 inset-x-8 h-[2px] bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400 rounded-full" />

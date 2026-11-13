@@ -10,7 +10,6 @@ export const LANGUAGES: LanguageOption[] = [
   { code: "en", name: "English", nativeName: "English", script: "Latin" },
   { code: "as", name: "Assamese", nativeName: "অসমীয়া", script: "Assamese" },
   { code: "bn", name: "Bengali", nativeName: "বাংলা", script: "Bengali" },
-  { code: "brx", name: "Bodo", nativeName: "बड़ो", script: "Devanagari" },
   { code: "doi", name: "Dogri", nativeName: "डोगरी", script: "Devanagari" },
   { code: "fr", name: "French", nativeName: "Français", script: "Latin" },
   { code: "gu", name: "Gujarati", nativeName: "ગુજરાતી", script: "Gujarati" },
