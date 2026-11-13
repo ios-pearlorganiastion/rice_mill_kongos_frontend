@@ -10,11 +10,8 @@ import {
   Plus,
   Search,
   CheckCircle2,
-  Clock,
   Printer,
   FileText,
-  User,
-  Phone,
   Scale,
   Wheat,
   X,
@@ -35,10 +32,15 @@ function extractErrorMessage(err: unknown): string {
     }
     if (Array.isArray(detail)) {
       return detail
-        .map((item: any) => {
+        .map((item: unknown) => {
           if (typeof item === 'string') return item;
-          const field = Array.isArray(item.loc) ? item.loc.slice(1).join('.') : '';
-          return field ? `${field}: ${item.msg}` : item.msg || JSON.stringify(item);
+          if (item && typeof item === 'object' && 'loc' in item && 'msg' in item) {
+            const loc = Array.isArray((item as { loc?: unknown[] }).loc)
+              ? (item as { loc: unknown[] }).loc.slice(1).join('.')
+              : '';
+            return loc ? `${loc}: ${String((item as { msg?: unknown }).msg ?? '')}` : String((item as { msg?: unknown }).msg ?? JSON.stringify(item));
+          }
+          return JSON.stringify(item);
         })
         .join(' | ');
     }
@@ -69,8 +71,13 @@ function formatTimeSafely(dateStr: string) {
 export default function GateInwardPage() {
   const { t } = useLanguage();
   const { currentTheme } = useTheme();
-  const [role, setRole] = useState('gate_guard');
-  const [isMounted, setIsMounted] = useState(false);
+  const [role] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const storedRole = localStorage.getItem('user_role');
+      return storedRole ? storedRole.toLowerCase().trim() : 'gate_guard';
+    }
+    return 'gate_guard';
+  });
   const [entries, setEntries] = useState<GateInwardResponse[]>([]);
   const [isLoadingList, setIsLoadingList] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -111,19 +118,6 @@ export default function GateInwardPage() {
 
   const [formData, setFormData] = useState(initialFormState);
 
-  useEffect(() => {
-    setIsMounted(true);
-    if (typeof window !== 'undefined') {
-      const directRole = localStorage.getItem('user_role');
-      if (directRole) {
-        setRole(directRole.toLowerCase().trim());
-      }
-    }
-    fetchInwardEntries();
-  }, []);
-
-  const isOwner = role === 'superadmin' || role === 'owner' || role === 'admin';
-
   const fetchInwardEntries = async () => {
     setIsLoadingList(true);
     try {
@@ -140,6 +134,16 @@ export default function GateInwardPage() {
     }
   };
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void fetchInwardEntries();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const isOwner = role === 'superadmin' || role === 'owner' || role === 'admin';
+
   const handleFetchGatePass = async (gate_token: string) => {
     try {
       const passData = await gateService.getGatePass(gate_token);
@@ -150,7 +154,7 @@ export default function GateInwardPage() {
   };
 
   const handleOpenEditModal = (row: GateInwardResponse) => {
-    setEditingEntryId(row.id);
+    setEditingEntryId(row.id ?? null);
     setEditingTokenName(row.gate_token);
     setErrorMsg(null);
     setFormData({
@@ -213,7 +217,39 @@ export default function GateInwardPage() {
         setEntries([newRes, ...entries]);
         setIsModalOpen(false);
         setFormData(initialFormState);
-        await handleFetchGatePass(newRes.gate_token);
+
+        const createdGateToken = newRes.gate_token;
+        if (createdGateToken && (newRes.barcode_image || newRes.barcode_data)) {
+          setSelectedPass({
+            gate_token: createdGateToken,
+            mill_name: newRes.mill_name || 'Kongos Rice Mill',
+            arrival_date_time: newRes.arrival_date_time,
+            vehicle_number: newRes.vehicle_number,
+            driver_name: newRes.driver_name,
+            driver_mobile: newRes.driver_mobile || '',
+            transporter_name: newRes.transporter_name || '',
+            material_type: newRes.material_type,
+            source_type: newRes.source_type || 'Supplier',
+            source_name: newRes.source_name || '',
+            source_location: newRes.source_location || '',
+            reference_number: newRes.reference_number || '',
+            challan_number: newRes.challan_number || '',
+            expected_quantity: newRes.expected_quantity ?? 0,
+            expected_quantity_unit: newRes.expected_quantity_unit || 'Quintals',
+            expected_bags: newRes.expected_bags ?? 0,
+            status: newRes.status || 'REGISTERED',
+            operator_name: newRes.operator_name || 'Gate Guard',
+            barcode_data: newRes.barcode_data || createdGateToken,
+            barcode_image: newRes.barcode_image || '',
+            next_step: newRes.next_step || 'Weighbridge',
+            instructions: newRes.instructions || [
+              'Proceed directly to the Weighbridge for gross weight recording.',
+              'Keep this gate pass safe for all subsequent checkpoints.',
+            ],
+          });
+        } else if (createdGateToken) {
+          await handleFetchGatePass(createdGateToken);
+        }
       }
     } catch (err: unknown) {
       setErrorMsg(extractErrorMessage(err));
@@ -224,11 +260,14 @@ export default function GateInwardPage() {
 
   const handleConfirmDelete = async () => {
     if (!entryToDelete) return;
+    const entryId = entryToDelete.id;
+    if (entryId === undefined) return;
+
     setIsDeleting(true);
 
     try {
-      await gateService.deleteInwardEntry(entryToDelete.id);
-      setEntries(entries.filter((item) => item.id !== entryToDelete.id));
+      await gateService.deleteInwardEntry(entryId);
+      setEntries(entries.filter((item) => item.id !== entryId));
       setEntryToDelete(null);
     } catch (err: unknown) {
       alert(extractErrorMessage(err));
@@ -612,7 +651,7 @@ export default function GateInwardPage() {
                     <td className="py-3.5">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        {t(row.status)}
+                          {t(row.status || 'REGISTERED')}
                       </span>
                     </td>
 
@@ -683,11 +722,11 @@ export default function GateInwardPage() {
                     <h3 className="text-base font-bold text-slate-900">
                       {t('ui_c22451ecee40')}</h3>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      {t(selectedEntryForDetails.status)}
+                      {t(selectedEntryForDetails.status || 'REGISTERED')}
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 font-mono">
-                    {t('ui_717e44080c0f')}{' '}{selectedEntryForDetails.gate_token} {' '}{t('ui_ebbe727c544f')}{selectedEntryForDetails.id}
+                    {t('ui_717e44080c0f')}{' '}{selectedEntryForDetails.gate_token} {' '}{t('ui_ebbe727c544f')}{selectedEntryForDetails.id ?? '-'}
                   </p>
                 </div>
               </div>

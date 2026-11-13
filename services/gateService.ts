@@ -1,3 +1,4 @@
+import axios from 'axios';
 import api from '../lib/axios';
 
 export interface GateInwardPayload {
@@ -19,30 +20,39 @@ export interface GateInwardPayload {
 }
 
 export interface GateInwardResponse {
-  id: number;
+  id?: number;
   gate_token: string;
+  procurement_channel?: string | null;
+  mandi_name?: string | null;
+  tender_number?: string | null;
   arrival_date_time: string;
   vehicle_number: string;
   driver_name: string;
-  driver_mobile: string;
-  transporter_name: string;
+  driver_mobile?: string;
+  transporter_name?: string;
   material_type: string;
-  material_type_other: string | null;
-  source_type: string;
-  source_name: string;
-  source_location: string;
-  reference_number: string;
-  challan_number: string;
-  expected_quantity: string | number;
-  expected_quantity_unit: string;
-  expected_bags: number;
-  status: string;
-  remarks: string;
-  created_at: string;
-  created_by: number;
-  created_by_name: string;
-  cancellation_reason: string | null;
-  cancelled_at: string | null;
+  material_type_other?: string | null;
+  source_type?: string;
+  source_name?: string;
+  source_location?: string;
+  reference_number?: string;
+  challan_number?: string;
+  expected_quantity?: string | number;
+  expected_quantity_unit?: string;
+  expected_bags?: number;
+  status?: string;
+  remarks?: string;
+  created_at?: string;
+  created_by?: number;
+  created_by_name?: string;
+  cancellation_reason?: string | null;
+  cancelled_at?: string | null;
+  barcode_data?: string;
+  barcode_image?: string;
+  mill_name?: string;
+  operator_name?: string;
+  next_step?: string;
+  instructions?: string[];
 }
 
 export interface GatePassDetails {
@@ -88,9 +98,9 @@ export const gateService = {
     try {
       const response = await api.delete<{ detail: string }>(`/staff/gate_guard/inward/delete/${id}`);
       return response.data;
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Fallback to POST if backend accepts POST for delete
-      if (err.response?.status === 405) {
+      if (axios.isAxiosError(err) && err.response?.status === 405) {
         const postRes = await api.post<{ detail: string }>(`/staff/gate_guard/inward/delete/${id}`);
         return postRes.data;
       }

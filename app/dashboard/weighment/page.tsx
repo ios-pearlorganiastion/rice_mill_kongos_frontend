@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { weighbridgeService, PendingGrossQueueItem } from '../../../services/weighbridgeService';
 import { useTheme } from '../../context/ThemeContext';
 import {
   Printer,
@@ -9,10 +10,6 @@ import {
   Scale,
   Clock,
   Warehouse,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  TrendingDown,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -53,35 +50,32 @@ function formatKg(num: number): string {
   return lastThree;
 }
 
-const INITIAL_QUEUE: QueueItem[] = [
-  {
-    token: 'TK-4824',
-    vehicle: 'DL 01 AB 7741',
-    source: 'Gurmeet Farm, Panipat',
-    variety: '1509 Basmati',
-    bags: 716,
-    grossWeight: 35800,
-    grossTime: '08:31',
-    status: 'tare_next',
-  },
-  {
-    token: 'TK-4825',
-    vehicle: 'HR 45 B 9811',
-    source: 'Surinder Pal, Karnal Mandi',
-    variety: 'PR-126',
-    bags: 690,
-    status: 'gross_waiting',
-    waitTime: '1 h 45 min',
-  },
-  {
-    token: 'TK-4826',
-    vehicle: 'UP 32 AB 9999',
-    source: 'Suresh Chandra Patel, Bara Banki Mandi',
-    variety: 'PR-126',
-    bags: 550,
-    status: 'gross_next',
-  },
-];
+const INITIAL_QUEUE: QueueItem[] = [];
+
+function formatTimeForDisplay(dateStr?: string | null): string | undefined {
+  if (!dateStr) return undefined;
+
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+
+  return `${parsed.getHours().toString().padStart(2, '0')}:${parsed.getMinutes().toString().padStart(2, '0')}`;
+}
+
+function mapPendingGrossApiItem(item: PendingGrossQueueItem, index: number): QueueItem {
+  const status: QueueItem['status'] = index === 0 ? 'tare_next' : index === 1 ? 'gross_waiting' : 'gross_next';
+
+  return {
+    token: item.gross_slip_number || item.gate_token || `TK-${String(item.inward_id ?? index + 1).padStart(4, '0')}`,
+    vehicle: item.vehicle_number || 'Vehicle not available',
+    source: item.source_name || 'Direct Source',
+    variety: item.material_type || 'Paddy',
+    bags: Number(item.expected_bags ?? 0),
+    grossWeight: item.gross_weight !== null && item.gross_weight !== undefined ? Number(item.gross_weight) || undefined : undefined,
+    grossTime: formatTimeForDisplay(item.gross_date_time || item.arrival_date_time),
+    status,
+    waitTime: status === 'gross_waiting' ? '1 h 45 min' : undefined,
+  };
+}
 
 const INITIAL_COMPLETED: CompletedRecord[] = [
   {
@@ -126,17 +120,12 @@ export default function WeighbridgePage() {
   const { t } = useLanguage();
   const { accent } = useTheme();
 
-  // Hydration safety flag
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
   const [queue, setQueue] = useState<QueueItem[]>(INITIAL_QUEUE);
   const [completed, setCompleted] = useState<CompletedRecord[]>(INITIAL_COMPLETED);
+  const [isLoadingQueue, setIsLoadingQueue] = useState(false);
 
   // Active vehicle in the right form
-  const [selectedTruck, setSelectedTruck] = useState<QueueItem>(INITIAL_QUEUE[0]);
+  const [selectedTruck, setSelectedTruck] = useState<QueueItem | null>(INITIAL_QUEUE[0] ?? null);
 
   // Form Fields
   const [tareInput, setTareInput] = useState<string>('');
@@ -146,8 +135,33 @@ export default function WeighbridgePage() {
   // Print Slip Modal state
   const [printSlip, setPrintSlip] = useState<CompletedRecord | null>(null);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const loadPendingGrossQueue = async () => {
+        setIsLoadingQueue(true);
+
+        try {
+          const response = await weighbridgeService.getPendingGrossQueue();
+          const mappedQueue = Array.isArray(response) ? response.map(mapPendingGrossApiItem) : [];
+          setQueue(mappedQueue.length > 0 ? mappedQueue : INITIAL_QUEUE);
+          setSelectedTruck((mappedQueue.length > 0 ? mappedQueue[0] : INITIAL_QUEUE[0]) ?? null);
+        } catch (error) {
+          console.error('Failed to load weighbridge queue', error);
+          setQueue(INITIAL_QUEUE);
+          setSelectedTruck(INITIAL_QUEUE[0] ?? null);
+        } finally {
+          setIsLoadingQueue(false);
+        }
+      };
+
+      void loadPendingGrossQueue();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
   // Dynamic Calculations
-  const grossVal = selectedTruck.grossWeight || 35800;
+  const grossVal = selectedTruck?.grossWeight ?? 35800;
   const tareVal = Number(tareInput) || 0;
   const rawNet = Math.max(0, grossVal - tareVal);
   const moistureVal = Number(moistureInput) || 0;
@@ -157,7 +171,7 @@ export default function WeighbridgePage() {
 
   const handleSaveAndPrint = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tareVal) return;
+    if (!selectedTruck || !tareVal) return;
 
     const newRecord: CompletedRecord = {
       token: selectedTruck.token,
@@ -184,6 +198,7 @@ export default function WeighbridgePage() {
   const totalTare = completed.reduce((acc, c) => acc + c.tare, 0);
   const totalCut = completed.reduce((acc, c) => acc + c.cut, 0);
   const totalGodown = completed.reduce((acc, c) => acc + c.toGodown, 0);
+  const activeTruck = selectedTruck ?? queue[0] ?? INITIAL_QUEUE[0] ?? null;
 
   return (
     <div className="space-y-6 max-w-7xl animate-in fade-in duration-200">
@@ -262,14 +277,14 @@ export default function WeighbridgePage() {
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">{t('ui_d325fcd91938')}</h2>
               <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                {queue.length} {' '}{t('ui_60261ed2752b')}</span>
+                {isLoadingQueue ? '...' : `${queue.length} ${t('ui_60261ed2752b')}`}</span>
             </div>
             <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">{t('ui_aadc65074c65')}</span>
           </div>
 
           <div className="space-y-3">
             {queue.map((item) => {
-              const isSelected = selectedTruck.token === item.token;
+              const isSelected = activeTruck?.token === item.token;
 
               return (
                 <div
@@ -346,7 +361,7 @@ export default function WeighbridgePage() {
           <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">{t('ui_2435e0ebf903')}</h2>
             <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700">
-              {selectedTruck.vehicle}
+              {activeTruck?.vehicle || '—'}
             </span>
           </div>
 
@@ -355,26 +370,26 @@ export default function WeighbridgePage() {
             <div className="grid grid-cols-4 py-0.5">
               <span className="text-slate-400 dark:text-slate-500 font-medium">{t('ui_a1141eb96836')}</span>
               <span className="font-semibold text-slate-900 dark:text-white col-span-3 font-mono">
-                {selectedTruck.token}
+                {activeTruck?.token || '—'}
               </span>
             </div>
             <div className="grid grid-cols-4 py-0.5">
               <span className="text-slate-400 dark:text-slate-500 font-medium">{t('ui_6da13addb000')}</span>
               <span className="font-semibold text-slate-900 dark:text-white col-span-3">
-                {selectedTruck.source}
+                {activeTruck?.source || '—'}
               </span>
             </div>
             <div className="grid grid-cols-4 py-0.5">
               <span className="text-slate-400 dark:text-slate-500 font-medium">{t('ui_ddcb77ff769e')}</span>
               <span className="font-semibold text-slate-900 dark:text-white col-span-3">
-                {selectedTruck.variety} · {selectedTruck.bags} {' '}{t('ui_ba366690aa50')}</span>
+                {activeTruck?.variety || '—'} · {activeTruck?.bags ?? 0} {' '}{t('ui_ba366690aa50')}</span>
             </div>
             <div className="grid grid-cols-4 py-0.5">
               <span className="text-slate-400 dark:text-slate-500 font-medium">{t('ui_1b9810c36469')}</span>
               <span className="font-semibold text-slate-900 dark:text-white col-span-3 font-mono">
                 {formatKg(grossVal)} {' '}{t('ui_1389845b02c0')}{' '}
                 <span className="text-slate-400 font-normal">
-                  {t('ui_27e90dfa57c3')}{' '}{selectedTruck.grossTime || '08:31'}
+                  {t('ui_27e90dfa57c3')}{' '}{activeTruck?.grossTime || '08:31'}
                 </span>
               </span>
             </div>
