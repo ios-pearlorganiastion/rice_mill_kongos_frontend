@@ -17,8 +17,8 @@ ARG NEXT_PUBLIC_API_BASE_URL=https://rice-mill-kongos-backend.onrender.com
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 RUN npm run build
 
-# Runs as an unprivileged user and listens on 8080.
+# Runs as an unprivileged user and listens on Render's default web-service port.
 FROM nginxinc/nginx-unprivileged:1.30-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/out /usr/share/nginx/html
-EXPOSE 8080
+EXPOSE 10000
