@@ -11,10 +11,9 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 
 # NEXT_PUBLIC_* values are written into the browser code at build time; the
-# running container cannot change them. A build without one would quietly send
-# every API call to the Render backend, so it stops here instead.
-ARG NEXT_PUBLIC_API_BASE_URL
-RUN test -n "$NEXT_PUBLIC_API_BASE_URL" || { echo "Build argument NEXT_PUBLIC_API_BASE_URL is required." >&2; exit 1; }
+# running container cannot change them. Use the same backend as lib/axios.ts
+# unless a different API URL is explicitly provided at build time.
+ARG NEXT_PUBLIC_API_BASE_URL=https://rice-mill-kongos-backend.onrender.com
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 RUN npm run build
 
