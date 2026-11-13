@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+import React, { createContext, useContext, useLayoutEffect, useSyncExternalStore } from 'react';
 import { ACCENT_PRESETS, AccentColorKey, AccentPreset, ThemeMode } from '../themeConfig';
 
 interface ThemeContextType {
@@ -81,7 +81,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   );
   const resolvedMode = mode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : mode;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', resolvedMode === 'dark');
     root.style.colorScheme = resolvedMode;
