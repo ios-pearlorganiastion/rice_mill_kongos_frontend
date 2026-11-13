@@ -108,7 +108,7 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
     </LanguageContext.Provider>
   );
 };
-
+//custom language support hook
 export const useLanguage = () => {
   const context = useContext(LanguageContext);
   if (!context) {
