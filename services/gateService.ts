@@ -7,6 +7,7 @@ export interface GateInwardPayload {
   driver_mobile: string;
   transporter_name: string;
   material_type: string;
+  procurement_channel: string;
   material_type_other?: string | null;
   source_type: string;
   source_name: string;
