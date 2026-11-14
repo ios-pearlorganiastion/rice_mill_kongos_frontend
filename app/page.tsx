@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from './context/LanguageContext';
 import LanguageSelector from './components/LanguageSelector';
@@ -71,6 +71,28 @@ export default function HomePage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const { t } = useLanguage();
+  const headline = t('home_headline');
+  const [typedHeadline, setTypedHeadline] = useState('');
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const timeoutId = window.setTimeout(() => setTypedHeadline(headline), 0);
+      return () => window.clearTimeout(timeoutId);
+    }
+
+    const characters = Array.from(headline);
+    let index = 0;
+    const intervalId = window.setInterval(() => {
+      index += 1;
+      setTypedHeadline(characters.slice(0, index).join(''));
+
+      if (index >= characters.length) {
+        window.clearInterval(intervalId);
+      }
+    }, 40);
+
+    return () => window.clearInterval(intervalId);
+  }, [headline]);
 
   const toggleFaq = (index: number) => {
     setOpenFaq(openFaq === index ? null : index);
@@ -189,8 +211,15 @@ export default function HomePage() {
             <span>{t('home_badge')}</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-[1.15]">
-            {t('home_headline')}
+          <h1
+            aria-label={headline}
+            className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-[1.15]"
+          >
+            <span aria-hidden="true">{typedHeadline}</span>
+            <span
+              aria-hidden="true"
+              className="inline-block h-[0.9em] border-r-4 border-emerald-600 align-middle ml-1 animate-pulse motion-reduce:animate-none"
+            />
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed">
