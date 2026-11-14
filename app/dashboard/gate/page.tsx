@@ -196,6 +196,7 @@ export default function GateInwardPage() {
         driver_mobile: formData.driver_mobile.trim(),
         transporter_name: formData.transporter_name.trim(),
         material_type: formData.material_type,
+        procurement_channel: formData.source_type,
         source_type: formData.source_type,
         source_name: formData.source_name.trim(),
         source_location: formData.source_location.trim(),
