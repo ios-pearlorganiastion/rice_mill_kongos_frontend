@@ -103,17 +103,7 @@ export default function GateInwardPage() {
     vehicle_number: '',
     driver_name: '',
     driver_mobile: '',
-    transporter_name: '',
-    material_type: 'Paddy',
-    source_type: 'Government Procurement Centre',
-    source_name: '',
-    source_location: '',
-    reference_number: '',
-    challan_number: '',
-    expected_quantity: '',
-    expected_quantity_unit: 'Quintals',
-    expected_bags: '',
-    remarks: '',
+    procurement_channel: 'Government Tender',
   };
 
   const [formData, setFormData] = useState(initialFormState);
@@ -161,17 +151,7 @@ export default function GateInwardPage() {
       vehicle_number: row.vehicle_number || '',
       driver_name: row.driver_name || '',
       driver_mobile: row.driver_mobile || '',
-      transporter_name: row.transporter_name || '',
-      material_type: row.material_type || 'Paddy',
-      source_type: row.source_type || 'Government Procurement Centre',
-      source_name: row.source_name || '',
-      source_location: row.source_location || '',
-      reference_number: row.reference_number || '',
-      challan_number: row.challan_number || '',
-      expected_quantity: row.expected_quantity ? String(row.expected_quantity) : '',
-      expected_quantity_unit: row.expected_quantity_unit || 'Quintals',
-      expected_bags: row.expected_bags ? String(row.expected_bags) : '',
-      remarks: row.remarks || '',
+      procurement_channel: row.procurement_channel || 'Government Tender',
     });
     setIsModalOpen(true);
   };
@@ -194,18 +174,7 @@ export default function GateInwardPage() {
         vehicle_number: formData.vehicle_number.toUpperCase().trim(),
         driver_name: formData.driver_name.trim(),
         driver_mobile: formData.driver_mobile.trim(),
-        transporter_name: formData.transporter_name.trim(),
-        material_type: formData.material_type,
-        procurement_channel: formData.source_type,
-        source_type: formData.source_type,
-        source_name: formData.source_name.trim(),
-        source_location: formData.source_location.trim(),
-        reference_number: formData.reference_number.trim(),
-        challan_number: formData.challan_number.trim(),
-        expected_quantity: parseFloat(formData.expected_quantity) || 0,
-        expected_quantity_unit: formData.expected_quantity_unit,
-        expected_bags: parseInt(formData.expected_bags, 10) || 0,
-        remarks: formData.remarks.trim(),
+        procurement_channel: formData.procurement_channel,
       };
 
       if (editingEntryId !== null) {
@@ -503,7 +472,7 @@ export default function GateInwardPage() {
               className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider text-white"
               style={{ backgroundColor: currentTheme.buttonBg }}
             >
-              {isOwner ? 'Executive Audit & Control' : 'Checkpoint #1 • Gate Inward'}
+              {isOwner ? 'Executive Audit & Control' : ' • Gate Inward'}
             </span>
             <h1 className="text-xl font-bold text-slate-900">
               {isOwner ? 'Gate Inward Audit & Procurement Log' : 'Vehicle Inward & Token Issuance'}
@@ -882,7 +851,7 @@ export default function GateInwardPage() {
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  {editingEntryId !== null ? `Update Inward Entry (${editingTokenName})` : 'New Gate Inward Entry (Checkpoint #1)'}
+                  {editingEntryId !== null ? `Update Inward Entry (${editingTokenName})` : 'New Gate Inward Entry '}
                 </h3>
                 <p className="text-[11px] text-slate-400">
                   {editingEntryId !== null
@@ -908,187 +877,80 @@ export default function GateInwardPage() {
               </div>
             )}
 
-            <form onSubmit={handleFormSubmit} className="p-6 space-y-4 overflow-y-auto">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_bd0888c6dd89')}</label>
+            <form onSubmit={handleFormSubmit} className="p-6 space-y-5 overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div className="space-y-1.5">
+                  <label htmlFor="vehicle-number" className="font-bold text-slate-700">Vehicle Number *</label>
                   <input
+                    id="vehicle-number"
                     type="text"
                     required
-                    placeholder={t('ui_27e840345198')}
+                    maxLength={20}
+                    placeholder="e.g. UP32AB1233"
                     value={formData.vehicle_number}
                     onChange={(e) => setFormData({ ...formData, vehicle_number: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 uppercase font-mono font-bold focus:border-emerald-500"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 uppercase font-mono font-bold focus:border-violet-500"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_d0e9a6acba32')}</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="driver-name" className="font-bold text-slate-700">Driver Name *</label>
                   <input
+                    id="driver-name"
                     type="text"
                     required
-                    placeholder={t('ui_4a06873d1dc8')}
-                    value={formData.transporter_name}
-                    onChange={(e) => setFormData({ ...formData, transporter_name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_201a0989a1ac')}</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder={t('ui_580fcc545198')}
+                    maxLength={100}
+                    placeholder="e.g. Ramesh Kumar"
                     value={formData.driver_name}
                     onChange={(e) => setFormData({ ...formData, driver_name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_db1c39663353')}</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="driver-mobile" className="font-bold text-slate-700">Driver Mobile Number *</label>
                   <input
+                    id="driver-mobile"
                     type="tel"
+                    inputMode="tel"
                     required
-                    placeholder={t('ui_c8e1e253ac5f')}
+                    maxLength={15}
+                    placeholder="e.g. 9876543210"
                     value={formData.driver_mobile}
                     onChange={(e) => setFormData({ ...formData, driver_mobile: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_52675bc28dc1')}</label>
-                  <select
-                    value={formData.material_type}
-                    onChange={(e) => setFormData({ ...formData, material_type: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold focus:border-emerald-500 bg-white"
-                  >
-                    <option value="Paddy">{t('ui_39ff90b098aa')}</option>
-                    <option value="Wheat">{t('ui_ea3580dfefc8')}</option>
-                    <option value="Mustard Seed">{t('ui_2a329b08ab44')}</option>
-                    <option value="Other">{t('ui_6e6a6f2086bb')}</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_35d702985c05')}</label>
-                  <select
-                    value={formData.source_type}
-                    onChange={(e) => setFormData({ ...formData, source_type: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 bg-white"
-                  >
-                    <option value="Farmer">{t('ui_e5c4e470299e')}</option>
-                    <option value="Government Procurement Centre">{t('ui_de6631f86e40')}</option>
-                    <option value="Supplier">{t('ui_55edd462872a')}</option>
-                    <option value="Other Mill">{t('ui_9e946842f7e7')}</option>
-                    <option value="Internal Transfer">{t('ui_e06d014aa7a8')}</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_8572ec2c1b12')}</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder={t('ui_4d0a3e1e60f5')}
-                    value={formData.source_name}
-                    onChange={(e) => setFormData({ ...formData, source_name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_53fc5bfbb317')}</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder={t('ui_1d0d4905e5d8')}
-                    value={formData.source_location}
-                    onChange={(e) => setFormData({ ...formData, source_location: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-mono focus:border-violet-500"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_74195db59dc9')}</label>
-                  <input
-                    type="text"
-                    placeholder={t('ui_090989ea8035')}
-                    value={formData.reference_number}
-                    onChange={(e) => setFormData({ ...formData, reference_number: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono focus:border-emerald-500"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_bbcec6a90780')}</label>
-                  <input
-                    type="text"
-                    placeholder={t('ui_2d48d6e76bfa')}
-                    value={formData.challan_number}
-                    onChange={(e) => setFormData({ ...formData, challan_number: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_b0f55a1ca42d')}</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    placeholder={t('ui_60af2e968724')}
-                    value={formData.expected_quantity}
-                    onChange={(e) => setFormData({ ...formData, expected_quantity: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold focus:border-emerald-500"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_f6b935ab3371')}</label>
-                  <select
-                    value={formData.expected_quantity_unit}
-                    onChange={(e) => setFormData({ ...formData, expected_quantity_unit: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 bg-white"
-                  >
-                    <option value="Quintals">{t('ui_1b72732d5b53')}</option>
-                    <option value="Metric Tonnes">{t('ui_0be78421f9d3')}</option>
-                    <option value="Kilograms">{t('ui_afeb2e60ff68')}</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">{t('ui_3f417f586307')}</label>
-                  <input
-                    type="number"
-                    required
-                    placeholder={t('ui_a2990b748d30')}
-                    value={formData.expected_bags}
-                    onChange={(e) => setFormData({ ...formData, expected_bags: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1 text-xs">
-                <label className="font-bold text-slate-700">{t('ui_dc16c1a65f8f')}</label>
-                <input
-                  type="text"
-                  placeholder={t('ui_6143e40d8227')}
-                  value={formData.remarks}
-                  onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-emerald-500"
-                />
+                <fieldset className="space-y-1.5">
+                  <legend className="font-bold text-slate-700">Procurement Channel *</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { value: 'Government Tender', label: 'Government' },
+                      { value: 'Private Vendor', label: 'Private' },
+                    ].map((channel) => (
+                      <label
+                        key={channel.value}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 cursor-pointer transition-colors ${
+                          formData.procurement_channel === channel.value
+                            ? 'border-violet-500 bg-violet-50 text-violet-900'
+                            : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="procurement_channel"
+                          value={channel.value}
+                          required
+                          checked={formData.procurement_channel === channel.value}
+                          onChange={(e) => setFormData({ ...formData, procurement_channel: e.target.value })}
+                          className="size-4 accent-violet-600"
+                        />
+                        <span className="text-xs font-semibold">{channel.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { ACCENT_PRESETS, AccentColorKey } from '../../themeConfig';
@@ -9,6 +10,7 @@ import { authService } from '../../../services/authService';
 import LanguageSelector from '../../components/LanguageSelector';
 
 export default function SettingsPage() {
+  const router = useRouter();
   const { accent, setAccentColor, mode, setThemeMode } = useTheme();
   const { t } = useLanguage();
 
@@ -229,7 +231,7 @@ export default function SettingsPage() {
             type="button"
             onClick={() => {
               authService.logout();
-              window.location.href = '/login';
+              router.replace('/login');
             }}
             className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-2xs cursor-pointer"
           >

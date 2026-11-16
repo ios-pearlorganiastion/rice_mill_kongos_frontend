@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { authService, normalizeUserRole, type UserProfile } from '../../services/authService';
@@ -216,6 +216,11 @@ function subscribeToStorage(onStoreChange: () => void) {
   return () => window.removeEventListener('storage', onStoreChange);
 }
 
+function getStoredAccessToken() {
+  if (typeof window === 'undefined') return '';
+  return localStorage.getItem('access_token')?.trim() || '';
+}
+
 function getStoredRole() {
   if (typeof window === 'undefined') return '';
 
@@ -305,8 +310,10 @@ function formatLiveDate(date: Date, language: string): string {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { accent, resolvedMode, setThemeMode } = useTheme();
   const { t, currentLanguage } = useLanguage();
+  const accessToken = useSyncExternalStore(subscribeToStorage, getStoredAccessToken, () => '');
   const normalizedRole = useSyncExternalStore(subscribeToStorage, getStoredRole, () => '');
   const profileSnapshot = useSyncExternalStore(
     subscribeToStorage,
@@ -331,6 +338,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [liveDateString, setLiveDateString] = useState('');
   const [liveTimeString, setLiveTimeString] = useState('');
   const [currentShift, setCurrentShift] = useState('shift_1');
+
+  useEffect(() => {
+    if (!accessToken) router.replace('/login');
+  }, [accessToken, router]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -361,7 +372,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const handleConfirmLogout = () => {
     authService.logout();
     setShowLogoutModal(false);
-    window.location.href = '/login';
+    router.replace('/login');
   };
 
   const allItems = NAV_GROUPS.flatMap((g) => g.items);
@@ -390,6 +401,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     (normalizedRole
       ? normalizedRole.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
       : 'Owner');
+
+  if (!accessToken) return null;
 
   return (
     <div

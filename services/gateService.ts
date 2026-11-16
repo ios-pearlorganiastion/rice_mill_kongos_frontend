@@ -5,19 +5,7 @@ export interface GateInwardPayload {
   vehicle_number: string;
   driver_name: string;
   driver_mobile: string;
-  transporter_name: string;
-  material_type: string;
   procurement_channel: string;
-  material_type_other?: string | null;
-  source_type: string;
-  source_name: string;
-  source_location: string;
-  reference_number: string;
-  challan_number: string;
-  expected_quantity: number;
-  expected_quantity_unit: string;
-  expected_bags: number;
-  remarks: string;
 }
 
 export interface GateInwardResponse {
