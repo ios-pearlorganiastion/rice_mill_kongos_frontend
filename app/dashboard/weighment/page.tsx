@@ -345,7 +345,7 @@ export default function WeighbridgePage() {
     : [];
 
   return (
-    <div className="space-y-6 max-w-7xl animate-in fade-in duration-200">
+    <div className="w-full space-y-6 animate-in fade-in duration-200">
       <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-4 lg:divide-y-0">
         <div className="flex items-center gap-3 p-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50">
