@@ -1,5 +1,5 @@
 'use client';
-
+//fix the ui glitch
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { isAxiosError } from 'axios';
