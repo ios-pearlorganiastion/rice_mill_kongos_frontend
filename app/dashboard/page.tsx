@@ -481,6 +481,39 @@ export default function DashboardPage() {
   }
 
   // =========================================================================
+  // SUPERVISOR OVERVIEW (Inward workflow: Weighbridge -> Gate -> Mandi update)
+  // =========================================================================
+  if (role === 'supervisor') {
+    const steps = [
+      { href: '/dashboard/weighment', title: 'Step 1 · Weighbridge', desc: 'Register truck & record gross weight', icon: Scale },
+      { href: '/dashboard/gate', title: 'Step 2 · Gate entry', desc: 'Verify vehicle number & allow entry', icon: Truck },
+      { href: '/dashboard/supervisor', title: 'Step 3 · Mandi update', desc: 'Record mandi name against the token', icon: CheckCircle2 },
+    ];
+    return (
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {steps.map(({ href, title, desc, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">
+                <Icon className="h-5 w-5" />
+              </span>
+              <div>
+                <div className="text-sm font-bold text-slate-900 dark:text-white">{title}</div>
+                <div className="text-xs text-slate-500">{desc}</div>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        ))}
+      </div>
+    );
+  }
+
+  // =========================================================================
   // 4. GATE GUARD DASHBOARD (PDF Page 1 & 2: Checkpoint #1)
   // =========================================================================
   if (role === 'gate_guard') {

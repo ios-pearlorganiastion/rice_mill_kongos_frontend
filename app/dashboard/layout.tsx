@@ -26,6 +26,7 @@ import {
   Clock,
   CalendarDays,
   UserRound,
+  MapPin,
 } from 'lucide-react';
 
 interface NavItem {
@@ -80,6 +81,15 @@ const NAV_GROUPS: NavGroup[] = [
         subtitleKey: 'weighbridge_subtitle',
         iconColor: 'text-sky-600 dark:text-sky-400',
         iconBg: 'bg-sky-50 dark:bg-sky-950/60',
+      },
+      {
+        name: 'Mandi update',
+        href: '/dashboard/supervisor',
+        icon: MapPin,
+        key: 'mandi_update',
+        subtitleKey: 'mandi_update_subtitle',
+        iconColor: 'text-rose-600 dark:text-rose-400',
+        iconBg: 'bg-rose-50 dark:bg-rose-950/60',
       },
       {
         name: 'Paddy stock',
@@ -193,6 +203,7 @@ const ROLE_NAV_KEYS: Record<string, string[]> = {
   accounts: ['overview', 'accounts', 'reports'],
   gate_guard: ['overview', 'gate_entry'],
   weighbridge: ['overview', 'weighbridge'],
+  supervisor: ['overview', 'gate_entry', 'weighbridge', 'mandi_update'],
   godown_incharge: ['overview', 'paddy_stock'],
   milling: ['overview', 'milling', 'schedule'],
   finished_stock: ['overview', 'finished_stock'],
@@ -205,6 +216,7 @@ const ROLE_LABELS: Record<string, string> = {
   accounts: 'Accounts',
   gate_guard: 'Gate Guard',
   weighbridge: 'Weighbridge',
+  supervisor: 'Supervisor',
   godown_incharge: 'Godown In-charge',
   milling: 'Milling',
   finished_stock: 'Finished Stock',

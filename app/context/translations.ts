@@ -58,6 +58,7 @@ export const translations: Record<string, Record<string, string>> = {
     overview: "Overview",
     gate_entry: "Gate entry",
     weighbridge: "Weighbridge",
+    mandi_update: "Mandi update",
     paddy_stock: "Paddy stock",
     milling: "Milling",
     finished_stock: "Finished stock",
