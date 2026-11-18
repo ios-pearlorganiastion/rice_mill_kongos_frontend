@@ -21,6 +21,7 @@ import {
   Coins,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import HrStaffManagement from '../../components/HrStaffManagement';
 
 interface AttendanceSection {
   section: string;
@@ -435,6 +436,9 @@ export default function HrLabourPage() {
           </div>
         </div>
       </div>
+
+      {/* STAFF HIRING & MASTER LIST (live API: /staff/hr/hire-json, /staff/hr/all) */}
+      <HrStaffManagement />
 
       {/* ========================================================
           3. BOTTOM SECTION: ADVANCES TO RECOVER THIS WEEK

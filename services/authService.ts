@@ -57,6 +57,7 @@ export type StaffRoleType =
   | 'gate_guard'
   | 'weighbridge'
   | 'supervisor'
+  | 'checker'
   | 'godown_incharge'
   | 'hr'
   | 'accounts'
@@ -97,6 +98,7 @@ export function normalizeUserRole(rawRole: unknown): string {
     security_guard: 'gate_guard',
     weighbridge_operator: 'weighbridge',
     weighbridge_incharge: 'weighbridge',
+    quality_checker: 'checker',
     godown_in_charge: 'godown_incharge',
     paddy_stock: 'godown_incharge',
     hr_manager: 'hr',
