@@ -1,15 +1,16 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Power, RefreshCw, Search, UserPlus, X, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Loader2, Power, RefreshCw, Search, UserPlus, X, CheckCircle2, AlertCircle, Eye, Pencil, Trash2 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import {
   HIRE_ROLES,
-  STATUS_TOGGLE_ROLES,
   extractStaffError,
   staffService,
   type HireRole,
+  type StaffDetail,
   type StaffListItem,
+  type UpdateStaffPayload,
 } from '../../services/staffService';
 
 const PAGE_SIZE = 20;
@@ -22,6 +23,8 @@ const EMPTY_FORM = {
   email: '',
   password: '',
 };
+
+const EMPTY_EDIT = { name: '', mobile: '', email: '', address: '', password: '' };
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500/40';
@@ -45,6 +48,23 @@ export default function HrStaffManagement() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [hiring, setHiring] = useState(false);
   const [hireError, setHireError] = useState('');
+
+  // View / Edit / Delete state
+  const [viewId, setViewId] = useState<number | null>(null);
+  const [viewData, setViewData] = useState<StaffDetail | null>(null);
+  const [viewLoading, setViewLoading] = useState(false);
+  const [viewError, setViewError] = useState('');
+
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editOriginal, setEditOriginal] = useState<StaffDetail | null>(null);
+  const [editForm, setEditForm] = useState(EMPTY_EDIT);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState('');
+
+  const [deleteTarget, setDeleteTarget] = useState<StaffListItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const requestSeq = useRef(0);
 
@@ -111,23 +131,147 @@ export default function HrStaffManagement() {
     }
   };
 
+  // PATCH /staff/hr/status/{id} -> works for every role
   const handleToggleStatus = async (row: StaffListItem) => {
+    if (busyId !== null) return; // prevent repeated requests
     const next = !row.is_active;
-    if (!next && !window.confirm(`Suspend ${row.full_name}? Their active session will be invalidated.`)) return;
+    if (!next && !window.confirm(`Deactivate ${row.full_name}? They will no longer be able to access the app.`)) return;
     setBusyId(row.user_id);
     try {
-      const res = await staffService.setSupervisorStatus(row.user_id, next);
+      const res = await staffService.setStatus(row.user_id, next);
       setItems((prev) =>
         prev.map((r) => (r.user_id === row.user_id ? { ...r, is_active: res.is_active ?? next } : r)),
       );
       setToast({
         type: 'success',
-        text: `${row.full_name} ${next ? 'reactivated' : 'suspended'}.`,
+        text: res.detail || `${row.full_name} ${next ? 'activated' : 'deactivated'}.`,
       });
     } catch (err) {
+      // UI is only updated after success, so the previous state stays intact on failure
       setToast({ type: 'error', text: extractStaffError(err) });
     } finally {
       setBusyId(null);
+    }
+  };
+
+  // GET /staff/hr/{id} -> profile modal
+  const openView = async (row: StaffListItem) => {
+    setViewId(row.user_id);
+    setViewData(null);
+    setViewError('');
+    setViewLoading(true);
+    try {
+      setViewData(await staffService.getById(row.user_id));
+    } catch (err) {
+      setViewError(extractStaffError(err));
+    } finally {
+      setViewLoading(false);
+    }
+  };
+
+  const closeView = () => {
+    setViewId(null);
+    setViewData(null);
+    setViewError('');
+  };
+
+  // GET /staff/hr/{id} -> prefill edit form
+  const openEdit = async (row: StaffListItem) => {
+    setEditId(row.user_id);
+    setEditOriginal(null);
+    setEditForm(EMPTY_EDIT);
+    setEditError('');
+    setEditLoading(true);
+    try {
+      const d = await staffService.getById(row.user_id);
+      setEditOriginal(d);
+      setEditForm({
+        name: d.name ?? '',
+        mobile: d.mobile ?? '',
+        email: d.email ?? '',
+        address: d.address ?? '',
+        password: '',
+      });
+    } catch (err) {
+      setEditError(extractStaffError(err));
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  const closeEdit = () => {
+    setEditId(null);
+    setEditOriginal(null);
+    setEditError('');
+  };
+
+  // PATCH /staff/hr/{id} -> send only the changed fields
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editId === null || !editOriginal || editSaving) return;
+
+    const name = editForm.name.trim();
+    const mobile = editForm.mobile.trim();
+    const email = editForm.email.trim();
+    const address = editForm.address.trim();
+
+    if (name.length < 2) return setEditError('Name cannot be empty.');
+    if (!/^[0-9]{10}$/.test(mobile)) return setEditError('Mobile must be exactly 10 digits.');
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) return setEditError('Enter a valid email address.');
+    if (editForm.password && editForm.password.length < 6) return setEditError('Password must be at least 6 characters.');
+
+    const payload: UpdateStaffPayload = {};
+    if (name !== (editOriginal.name ?? '')) payload.name = name;
+    if (mobile !== (editOriginal.mobile ?? '')) payload.mobile = mobile;
+    if (email && email !== (editOriginal.email ?? '')) payload.email = email;
+    if (address && address !== (editOriginal.address ?? '')) payload.address = address;
+    if (editForm.password) payload.password = editForm.password;
+
+    if (Object.keys(payload).length === 0) return setEditError('No changes to save.');
+
+    setEditSaving(true);
+    setEditError('');
+    try {
+      const updated = await staffService.update(editId, payload);
+      setItems((prev) =>
+        prev.map((r) =>
+          r.user_id === editId
+            ? {
+                ...r,
+                full_name: updated.name ?? r.full_name,
+                mobile: updated.mobile ?? r.mobile,
+                email: updated.email ?? r.email,
+                address: updated.address ?? r.address,
+              }
+            : r,
+        ),
+      );
+      setToast({ type: 'success', text: `${updated.name ?? name} updated successfully.` });
+      closeEdit();
+      await loadStaff();
+    } catch (err) {
+      setEditError(extractStaffError(err)); // field-level backend errors, form data is preserved
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  // DELETE /staff/hr/{id} -> soft delete, row removed only after backend confirms
+  const handleDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const res = await staffService.remove(deleteTarget.user_id);
+      setToast({ type: 'success', text: res.detail || `${deleteTarget.full_name} deleted.` });
+      const wasLastOnPage = items.length === 1 && page > 0;
+      setDeleteTarget(null);
+      if (wasLastOnPage) setPage((p) => Math.max(0, p - 1));
+      else await loadStaff();
+    } catch (err) {
+      setDeleteError(extractStaffError(err)); // row stays in the table
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -249,7 +393,7 @@ export default function HrStaffManagement() {
               </tr>
             ) : (
               items.map((row) => {
-                const canToggle = STATUS_TOGGLE_ROLES.includes(row.role);
+                const toggling = busyId === row.user_id;
                 return (
                   <tr
                     key={row.user_id}
@@ -270,30 +414,55 @@ export default function HrStaffManagement() {
                             : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
                         }`}
                       >
-                        {row.is_active ? 'Active' : 'Suspended'}
+                        {row.is_active ? 'Active' : 'Inactive'}
                       </span>
                     </td>
                     <td className="py-3 pr-1 text-right">
-                      <button
-                        type="button"
-                        disabled={!canToggle || busyId === row.user_id}
-                        onClick={() => handleToggleStatus(row)}
-                        title={canToggle ? undefined : 'Status control is currently available for supervisors only'}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors ${
-                          canToggle
-                            ? row.is_active
-                              ? 'border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40 cursor-pointer'
-                              : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-400 dark:hover:bg-emerald-950/40 cursor-pointer'
-                            : 'border-slate-200 text-slate-300 dark:border-slate-800 dark:text-slate-600 cursor-not-allowed'
-                        } disabled:opacity-60`}
-                      >
-                        {busyId === row.user_id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Power className="w-3.5 h-3.5" />
-                        )}
-                        {row.is_active ? 'Suspend' : 'Reactivate'}
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openView(row)}
+                          aria-label={`View ${row.full_name}`}
+                          title="View profile"
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(row)}
+                          aria-label={`Edit ${row.full_name}`}
+                          title="Edit"
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId !== null}
+                          onClick={() => handleToggleStatus(row)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                            row.is_active
+                              ? 'border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40'
+                              : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-400 dark:hover:bg-emerald-950/40'
+                          }`}
+                        >
+                          {toggling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Power className="w-3.5 h-3.5" />}
+                          {row.is_active ? 'Deactivate' : 'Activate'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError('');
+                            setDeleteTarget(row);
+                          }}
+                          aria-label={`Delete ${row.full_name}`}
+                          title="Delete"
+                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -445,6 +614,180 @@ export default function HrStaffManagement() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* View profile modal */}
+      {viewId !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-[#111726] rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Staff profile</h3>
+              <button type="button" onClick={closeView} aria-label="Close" className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {viewLoading ? (
+              <div className="py-6 text-center text-xs text-slate-400">
+                <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
+                Loading...
+              </div>
+            ) : viewError ? (
+              <div role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 px-3.5 py-2.5 text-xs font-medium">
+                {viewError}
+              </div>
+            ) : viewData ? (
+              <dl className="grid grid-cols-3 gap-y-3 text-xs">
+                {[
+                  ['Staff ID', viewData.user_id],
+                  ['Name', viewData.name],
+                  ['Username', viewData.username],
+                  ['Role', viewData.role_display || viewData.role],
+                  ['Mobile', viewData.mobile],
+                  ['Email', viewData.email],
+                  ['Address', viewData.address],
+                  ['Created', viewData.created_at ? new Date(viewData.created_at).toLocaleString() : null],
+                  ['Updated', viewData.updated_at ? new Date(viewData.updated_at).toLocaleString() : null],
+                ].map(([label, value]) => (
+                  <React.Fragment key={String(label)}>
+                    <dt className="text-slate-400 font-semibold">{label}</dt>
+                    <dd className="col-span-2 text-slate-900 dark:text-white font-medium break-words">{value || '-'}</dd>
+                  </React.Fragment>
+                ))}
+                <dt className="text-slate-400 font-semibold">Status</dt>
+                <dd className="col-span-2">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                      viewData.is_active
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                        : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                    }`}
+                  >
+                    {viewData.is_active ? 'Active' : 'Inactive'}
+                  </span>
+                </dd>
+              </dl>
+            ) : null}
+          </div>
+        </div>
+      )}
+
+      {/* Edit modal */}
+      {editId !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-[#111726] rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Edit staff</h3>
+              <button type="button" onClick={closeEdit} aria-label="Close" className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {editLoading ? (
+              <div className="py-6 text-center text-xs text-slate-400">
+                <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
+                Loading...
+              </div>
+            ) : (
+              <form onSubmit={handleEditSubmit} className="space-y-3.5 text-xs">
+                {editOriginal && (
+                  <>
+                    <div className="space-y-1.5">
+                      <label className="font-semibold text-slate-700 dark:text-slate-300">Full name</label>
+                      <input required minLength={2} value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className={inputCls} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="font-semibold text-slate-700 dark:text-slate-300">Mobile (10 digits)</label>
+                      <input
+                        required
+                        inputMode="numeric"
+                        pattern="[0-9]{10}"
+                        maxLength={10}
+                        value={editForm.mobile}
+                        onChange={(e) => setEditForm({ ...editForm, mobile: e.target.value.replace(/\D/g, '') })}
+                        className={`${inputCls} font-mono`}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="font-semibold text-slate-700 dark:text-slate-300">Email</label>
+                      <input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className={inputCls} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="font-semibold text-slate-700 dark:text-slate-300">Address</label>
+                      <input value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className={inputCls} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="font-semibold text-slate-700 dark:text-slate-300">New password (optional)</label>
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Leave blank to keep current password"
+                        value={editForm.password}
+                        onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
+                        className={inputCls}
+                      />
+                    </div>
+                  </>
+                )}
+                {editError && (
+                  <div role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 px-3.5 py-2.5 font-medium">
+                    {editError}
+                  </div>
+                )}
+                <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+                  <button type="button" onClick={closeEdit} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                    Cancel
+                  </button>
+                  {editOriginal && (
+                    <button
+                      type="submit"
+                      disabled={editSaving}
+                      className="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs cursor-pointer active:scale-95 transition-transform disabled:opacity-60 flex items-center gap-2"
+                      style={{ backgroundColor: primary }}
+                    >
+                      {editSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      Save changes
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirmation */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-[#111726] rounded-3xl max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white">Delete staff?</h3>
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              <span className="font-bold">{deleteTarget.full_name}</span> will be removed from the active staff list. This cannot be undone from this screen.
+            </p>
+            {deleteError && (
+              <div role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 px-3.5 py-2.5 text-xs font-medium">
+                {deleteError}
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleDelete}
+                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer active:scale-95 transition-transform disabled:opacity-60 flex items-center gap-2"
+              >
+                {deleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Delete
+              </button>
+            </div>
           </div>
         </div>
       )}
