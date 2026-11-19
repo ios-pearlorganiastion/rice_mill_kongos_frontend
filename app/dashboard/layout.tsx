@@ -230,11 +230,6 @@ function subscribeToStorage(onStoreChange: () => void) {
   return () => window.removeEventListener('storage', onStoreChange);
 }
 
-function getStoredAccessToken() {
-  if (typeof window === 'undefined') return '';
-  return localStorage.getItem('access_token')?.trim() || '';
-}
-
 function getStoredRole() {
   if (typeof window === 'undefined') return '';
 
@@ -327,7 +322,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const { accent, resolvedMode, setThemeMode } = useTheme();
   const { t, currentLanguage } = useLanguage();
-  const accessToken = useSyncExternalStore(subscribeToStorage, getStoredAccessToken, () => '');
   const normalizedRole = useSyncExternalStore(subscribeToStorage, getStoredRole, () => '');
   const profileSnapshot = useSyncExternalStore(
     subscribeToStorage,
@@ -346,6 +340,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showProfilePopup, setShowProfilePopup] = useState(false);
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
 
   const userName = userProfile.name || userProfile.full_name || 'User';
 
@@ -354,8 +349,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [currentShift, setCurrentShift] = useState('shift_1');
 
   useEffect(() => {
-    if (!accessToken) router.replace('/login');
-  }, [accessToken, router]);
+    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token')?.trim() : null;
+    if (!token) {
+      router.replace('/login');
+    } else {
+      setIsAuthChecking(false);
+    }
+  }, [router]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -416,7 +416,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       ? normalizedRole.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
       : 'Owner');
 
-  if (!accessToken) return null;
+  if (isAuthChecking) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-[#f7f5ff] dark:bg-[#0b0f19]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-teal-600 border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div
