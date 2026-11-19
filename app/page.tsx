@@ -51,7 +51,7 @@ const FAQS = [
       'Yes. Gate Guards, Weighbridge Operators, Godown In-charges, and HR Managers only have access to their operational desks. Sensitive financial statements, bank RTGS balances, and net profit margins are strictly reserved for the Mill Owner/SuperAdmin.',
   },
   {
-    question: 'How are Palledar and hamali contractor wages calculated?',
+    question: 'How are Palledar and labour contractor wages calculated?',
     answer:
       'The HR & Labour desk tracks daily piece-rate handling per bag (e.g., ₹4.50 for unloading and ₹5.00 for loading). Multiplying total bags handled by the gang rate computes daily wages and syncs directly into the mill running expenses ledger.',
   },

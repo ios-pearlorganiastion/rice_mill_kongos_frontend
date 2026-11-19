@@ -113,7 +113,7 @@ const INITIAL_EVENTS: MillEvent[] = [
     day: 28,
     time: '05:00 PM',
     title: 'Saturday Labour Wages Disbursement',
-    subtitle: 'Gang A, B, C Palledar Hamali weekly payout',
+    subtitle: 'Gang A, B, C Palledar weekly payout',
     category: 'labour',
     amountOrQty: '₹18,530',
     badge: 'Weekly Payroll',

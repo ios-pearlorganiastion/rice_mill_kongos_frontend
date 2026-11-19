@@ -63,6 +63,15 @@ export default function LoginPage() {
   const isDark = resolvedMode === 'dark';
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('access_token')?.trim();
+      if (token) {
+        router.replace('/dashboard');
+      }
+    }
+  }, [router]);
+
+  useEffect(() => {
     if (step !== 'code' || countdown <= 0) return;
     const timer = setInterval(() => {
       setCountdown((prev) => prev - 1);

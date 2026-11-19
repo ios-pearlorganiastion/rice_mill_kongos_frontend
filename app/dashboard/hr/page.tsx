@@ -30,7 +30,7 @@ interface AttendanceSection {
   absentNames: string;
 }
 
-interface HamaliGang {
+interface LabourGang {
   name: string;
   leader: string;
   work: string;
@@ -40,12 +40,6 @@ interface HamaliGang {
   amount: number;
 }
 
-interface AdvanceRecord {
-  name: string;
-  role: string;
-  dateGiven: string;
-  amount: number;
-}
 
 // 🟢 Deterministic Number Formatter (Hydration-safe)
 function formatNumber(num: number): string {
@@ -68,7 +62,7 @@ const INITIAL_ATTENDANCE: AttendanceSection[] = [
   { section: 'Office', present: 4, total: 5, absentNames: 'Neha Arora (leave)' },
 ];
 
-const INITIAL_GANGS: HamaliGang[] = [
+const INITIAL_GANGS: LabourGang[] = [
   {
     name: 'Gang A',
     leader: 'Ramesh Yadav',
@@ -98,44 +92,17 @@ const INITIAL_GANGS: HamaliGang[] = [
   },
 ];
 
-const INITIAL_ADVANCES: AdvanceRecord[] = [
-  {
-    name: 'Ramesh Yadav',
-    role: 'Gang A leader · given 21 Oct',
-    dateGiven: '21 Oct',
-    amount: 5000,
-  },
-  {
-    name: 'Sunil Kumar',
-    role: 'Gang B leader · given 22 Oct',
-    dateGiven: '22 Oct',
-    amount: 3500,
-  },
-  {
-    name: 'Pawan Kumar',
-    role: 'Driver · given 23 Oct',
-    dateGiven: '23 Oct',
-    amount: 2000,
-  },
-];
-
 export default function HrLabourPage() {
   const { t } = useLanguage();
   const { accent } = useTheme();
 
   const [attendance, setAttendance] = useState<AttendanceSection[]>(INITIAL_ATTENDANCE);
-  const [gangs] = useState<HamaliGang[]>(INITIAL_GANGS);
-  const [advances, setAdvances] = useState<AdvanceRecord[]>(INITIAL_ADVANCES);
+  const [gangs] = useState<LabourGang[]>(INITIAL_GANGS);
 
   // Modals
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState('Milling');
   const [presentInput, setPresentInput] = useState('14');
-
-  const [isAdvanceModalOpen, setIsAdvanceModalOpen] = useState(false);
-  const [advanceWorkerName, setAdvanceWorkerName] = useState('');
-  const [advanceWorkerRole, setAdvanceWorkerRole] = useState('Labour Gang Leader');
-  const [advanceAmountInput, setAdvanceAmountInput] = useState('2000');
 
   // Totals calculations matching exact numbers
   const totalPresent = attendance.reduce((sum, item) => sum + item.present, 0);
@@ -144,9 +111,7 @@ export default function HrLabourPage() {
 
   const totalWorkers = gangs.reduce((sum, g) => sum + g.workers, 0);
   const totalBags = gangs.reduce((sum, g) => sum + g.bags, 0);
-  const totalHamaliCost = gangs.reduce((sum, g) => sum + g.amount, 0);
-
-  const totalAdvances = advances.reduce((sum, a) => sum + a.amount, 0);
+  const totalLabourCost = gangs.reduce((sum, g) => sum + g.amount, 0);
 
   // Handle Attendance Update
   const handleUpdateAttendance = (e: React.FormEvent) => {
@@ -170,23 +135,6 @@ export default function HrLabourPage() {
     setIsAttendanceModalOpen(false);
   };
 
-  // Handle Record Advance
-  const handleAddAdvance = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!advanceWorkerName) return;
-
-    const newAdv: AdvanceRecord = {
-      name: advanceWorkerName,
-      role: `${advanceWorkerRole} · given Today`,
-      dateGiven: 'Today',
-      amount: Number(advanceAmountInput) || 0,
-    };
-
-    setAdvances([newAdv, ...advances]);
-    setIsAdvanceModalOpen(false);
-    setAdvanceWorkerName('');
-  };
-
   return (
     <div className="space-y-6 max-w-7xl animate-in fade-in duration-200">
       {/* ========================================================
@@ -199,14 +147,6 @@ export default function HrLabourPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          {/* Record Advance Button */}
-          <button
-            type="button"
-            onClick={() => setIsAdvanceModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
-          >
-            {t('ui_c9a65236709c')}</button>
-
           {/* Mark Attendance Button (Teal / Accent Solid) */}
           <button
             type="button"
@@ -244,7 +184,7 @@ export default function HrLabourPage() {
             {totalAbsent} {' '}{t('ui_16ca7689b5f9')}</p>
         </div>
 
-        {/* Metric 2 - Hamali gangs working (Amber) */}
+        {/* Metric 2 - Labour gangs working (Amber) */}
         <div className="bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 p-5 space-y-2 shadow-xs hover:border-amber-300 dark:hover:border-amber-800 transition-all group">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
             <span className="text-xs font-semibold">{t('ui_739e1ae09fe0')}</span>
@@ -278,7 +218,7 @@ export default function HrLabourPage() {
             {t('ui_1e3d0d7a3c4e')}</p>
         </div>
 
-        {/* Metric 4 - Hamali cost today (Emerald) */}
+        {/* Metric 4 - Labour cost today (Emerald) */}
         <div className="bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 p-5 space-y-2 shadow-xs hover:border-emerald-300 dark:hover:border-emerald-800 transition-all group">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
             <span className="text-xs font-semibold">{t('ui_0af8f845e8af')}</span>
@@ -288,7 +228,7 @@ export default function HrLabourPage() {
           </div>
           <div className="flex items-baseline gap-1.5">
             <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
-              ₹{formatNumber(totalHamaliCost)}
+              ₹{formatNumber(totalLabourCost)}
             </span>
           </div>
           <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
@@ -297,7 +237,7 @@ export default function HrLabourPage() {
       </div>
 
       {/* ========================================================
-          2. TWO COLUMNS: ATTENDANCE (LEFT) + HAMALI GANGS (RIGHT)
+          2. TWO COLUMNS: ATTENDANCE (LEFT) + LABOUR GANGS (RIGHT)
          ======================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Attendance by section */}
@@ -363,7 +303,7 @@ export default function HrLabourPage() {
           </div>
         </div>
 
-        {/* Right Column: Hamali gangs today */}
+        {/* Right Column: Labour gangs today */}
         <div className="lg:col-span-7 bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 shadow-xs p-6 space-y-4 transition-colors">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -420,7 +360,7 @@ export default function HrLabourPage() {
                   </tr>
                 ))}
 
-                {/* Total Hamali Row */}
+                {/* Total Labour Row */}
                 <tr className="border-t-2 border-slate-200 dark:border-slate-700 font-bold text-slate-900 dark:text-white">
                   <td className="py-3.5 pl-1 font-bold" colSpan={2}>
                     {t('ui_b25928c69902')}</td>
@@ -428,7 +368,7 @@ export default function HrLabourPage() {
                   <td className="py-3.5 font-mono text-right sm:text-left">{formatNumber(totalBags)}</td>
                   <td className="py-3.5 text-right sm:text-left"></td>
                   <td className="py-3.5 font-mono text-right pr-1 text-sm font-black">
-                    ₹{formatNumber(totalHamaliCost)}
+                    ₹{formatNumber(totalLabourCost)}
                   </td>
                 </tr>
               </tbody>
@@ -440,39 +380,6 @@ export default function HrLabourPage() {
       {/* STAFF HIRING & MASTER LIST (live API: /staff/hr/hire-json, /staff/hr/all) */}
       <HrStaffManagement />
 
-      {/* ========================================================
-          3. BOTTOM SECTION: ADVANCES TO RECOVER THIS WEEK
-         ======================================================== */}
-      <div className="bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 shadow-xs p-6 space-y-4 transition-colors">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-            {t('ui_a6211ad35959')}</h2>
-          <span className="text-xs text-slate-400 font-medium">{t('ui_285f9bdd9f06')}</span>
-        </div>
-
-        <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs font-medium">
-          {advances.map((row) => (
-            <div
-              key={row.name + row.dateGiven}
-              className="py-3 flex items-center justify-between hover:bg-violet-50/20 dark:hover:bg-slate-800/30 px-1 rounded-lg transition-colors"
-            >
-              <div>
-                <div className="font-bold text-slate-900 dark:text-white">{row.name}</div>
-                <div className="text-[11px] text-slate-400">{row.role}</div>
-              </div>
-              <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
-                ₹{formatNumber(row.amount)}
-              </span>
-            </div>
-          ))}
-
-          {/* Total Advance Row */}
-          <div className="pt-3.5 flex items-center justify-between font-bold text-slate-900 dark:text-white">
-            <span className="font-bold text-xs">{t('ui_b25928c69902')}</span>
-            <span className="font-mono text-sm font-black">₹{formatNumber(totalAdvances)}</span>
-          </div>
-        </div>
-      </div>
 
       {/* ========================================================
           4. MODAL: MARK ATTENDANCE
@@ -548,90 +455,6 @@ export default function HrLabourPage() {
         </div>
       )}
 
-      {/* ========================================================
-          5. MODAL: RECORD ADVANCE (KHARCHA)
-         ======================================================== */}
-      {isAdvanceModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#111726] rounded-3xl max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div>
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                  {t('ui_ffb6c4f613d0')}</h3>
-                <p className="text-[11px] text-slate-400">{t('ui_3c7f1aa2996f')}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAdvanceModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddAdvance} className="space-y-4 text-xs">
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">
-                  {t('ui_b5bf5edb7b4e')}</label>
-                <input
-                  type="text"
-                  required
-                  placeholder={t('ui_9982008b3d78')}
-                  value={advanceWorkerName}
-                  onChange={(e) => setAdvanceWorkerName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">
-                  {t('ui_0294211368dc')}</label>
-                <select
-                  value={advanceWorkerRole}
-                  onChange={(e) => setAdvanceWorkerRole(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-white outline-none"
-                >
-                  <option value="Gang C leader">{t('ui_ace8c0aa1178')}</option>
-                  <option value="Gang A leader">{t('ui_7ccbd96f4237')}</option>
-                  <option value="Gang B leader">{t('ui_5da8966917bd')}</option>
-                  <option value="Boiler Operator">{t('ui_58ebebdd71bf')}</option>
-                  <option value="Truck Driver">{t('ui_0045e90e2d89')}</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">
-                  {t('ui_f747a7c4f737')}</label>
-                <input
-                  type="number"
-                  required
-                  placeholder={t('ui_ab44ea8ac69d')}
-                  value={advanceAmountInput}
-                  onChange={(e) => setAdvanceAmountInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-                />
-                <p className="text-[10px] text-slate-400">
-                  {t('ui_bfb0610bc5dc')}</p>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsAdvanceModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300"
-                >
-                  {t('ui_77dfd2135f4d')}</button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs cursor-pointer active:scale-95 transition-transform"
-                  style={{ backgroundColor: accent?.primary || '#0d9488' }}
-                >
-                  {t('ui_e83de755b010')}</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
