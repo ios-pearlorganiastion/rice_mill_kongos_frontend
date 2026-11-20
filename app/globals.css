@@ -214,48 +214,45 @@
   color: #fda4af;
 }
 
-/* --- Holographic AI Core Keyframe Animations --- */
+/* --- Butter-Smooth Modal & Transition Animations --- */
 
-@keyframes ai-reticle-clockwise {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-@keyframes ai-reticle-counter {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(-360deg); }
-}
-
-@keyframes ai-core-breathe {
-  0%, 100% {
-    transform: scale(0.96);
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.7));
+@keyframes modal-content-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
   }
-  50% {
-    transform: scale(1.08);
-    filter: drop-shadow(0 0 20px rgba(255, 255, 255, 1));
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
-@keyframes ai-scanner-beam {
-  0% { top: 0%; opacity: 0.1; }
-  20% { opacity: 0.9; }
-  80% { opacity: 0.9; }
-  100% { top: 97%; opacity: 0.1; }
+@keyframes slide-down-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.animate-ai-clockwise {
-  animation: ai-reticle-clockwise 14s linear infinite;
+/* Activate animation utility classes used across all dashboard modals */
+.animate-in.fade-in {
+  animation: modal-backdrop-in 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-ai-counter {
-  animation: ai-reticle-counter 20s linear infinite;
+.animate-in.zoom-in-95 {
+  animation: modal-content-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
 }
 
-.animate-ai-breathe {
-  animation: ai-core-breathe 2.8s ease-in-out infinite;
-}
-
-.animate-ai-scanner {
-  animation: ai-scanner-beam 3.8s ease-in-out infinite alternate;
+.animate-in.slide-in-from-top-2 {
+  animation: slide-down-in 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

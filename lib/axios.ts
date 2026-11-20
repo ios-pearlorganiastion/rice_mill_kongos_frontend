@@ -23,4 +23,23 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Response Interceptor for 401 Session Expiry
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (typeof window !== 'undefined' && error.response?.status === 401) {
+      if (!window.location.pathname.startsWith('/login')) {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('user_role');
+        localStorage.removeItem('user_profile');
+        localStorage.removeItem('kognos_role');
+        localStorage.removeItem('kognos_user');
+        localStorage.removeItem('user_mobile');
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

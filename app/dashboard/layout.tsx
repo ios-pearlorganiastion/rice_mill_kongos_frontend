@@ -317,6 +317,46 @@ function formatLiveDate(date: Date, language: string): string {
   }).format(date);
 }
 
+function DashboardLiveClock({ currentLanguage, t }: { currentLanguage: string; t: (k: string) => string }) {
+  const [liveDateString, setLiveDateString] = useState('');
+  const [liveTimeString, setLiveTimeString] = useState('');
+  const [currentShift, setCurrentShift] = useState('shift_1');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const updateClock = () => {
+      const now = new Date();
+      const hours = now.getHours();
+      const minutes = now.getMinutes().toString().padStart(2, '0');
+
+      let shift = 'shift_1';
+      if (hours >= 16 && hours < 24) shift = 'shift_2';
+      else if (hours >= 0 && hours < 8) shift = 'shift_3';
+
+      setCurrentShift(shift);
+      setLiveDateString(formatLiveDate(now, currentLanguage));
+      setLiveTimeString(`${hours.toString().padStart(2, '0')}:${minutes}`);
+    };
+
+    updateClock();
+    const timer = setInterval(updateClock, 10000);
+    return () => clearInterval(timer);
+  }, [currentLanguage]);
+
+  return (
+    <p className="text-xs text-slate-400 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 font-medium">
+      <span>{liveDateString || 'Live'}</span>
+      <span>·</span>
+      <span className="font-semibold text-slate-600 dark:text-slate-300">{t(currentShift)}</span>
+      <span>·</span>
+      <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+        <Clock className="w-3 h-3 text-emerald-500 inline" />
+        {t('updated')} {liveTimeString}
+      </span>
+    </p>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -344,10 +384,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const userName = userProfile.name || userProfile.full_name || 'User';
 
-  const [liveDateString, setLiveDateString] = useState('');
-  const [liveTimeString, setLiveTimeString] = useState('');
-  const [currentShift, setCurrentShift] = useState('shift_1');
-
   useEffect(() => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('access_token')?.trim() : null;
     if (!token) {
@@ -356,28 +392,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setIsAuthChecking(false);
     }
   }, [router]);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const updateClock = () => {
-        const now = new Date();
-        const hours = now.getHours();
-        const minutes = now.getMinutes().toString().padStart(2, '0');
-
-        let shift = 'shift_1';
-        if (hours >= 16 && hours < 24) shift = 'shift_2';
-        else if (hours >= 0 && hours < 8) shift = 'shift_3';
-
-        setCurrentShift(shift);
-        setLiveDateString(formatLiveDate(now, currentLanguage));
-        setLiveTimeString(`${hours.toString().padStart(2, '0')}:${minutes}`);
-      };
-
-      updateClock();
-      const timer = setInterval(updateClock, 10000);
-      return () => clearInterval(timer);
-    }
-  }, [currentLanguage]);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -389,15 +403,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.replace('/login');
   };
 
-  const allItems = NAV_GROUPS.flatMap((g) => g.items);
-  const visibleNavKeys = ROLE_NAV_KEYS[normalizedRole] || ['overview'];
-  const visibleNavGroups =
-    normalizedRole === 'owner'
-      ? NAV_GROUPS
-      : NAV_GROUPS.map((group) => ({
-          ...group,
-          items: group.items.filter((item) => visibleNavKeys.includes(item.key)),
-        })).filter((group) => group.items.length > 0);
+  const allItems = useMemo(() => NAV_GROUPS.flatMap((g) => g.items), []);
+  const visibleNavGroups = useMemo(() => {
+    if (normalizedRole === 'owner') return NAV_GROUPS;
+    const visibleNavKeys = ROLE_NAV_KEYS[normalizedRole] || ['overview'];
+    return NAV_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => visibleNavKeys.includes(item.key)),
+    })).filter((group) => group.items.length > 0);
+  }, [normalizedRole]);
   const activeItem =
     allItems.find((item) =>
       item.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.href)
@@ -599,16 +613,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {exactPageTitle}
               </h1>
 
-              <p className="text-xs text-slate-400 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 font-medium">
-                <span>{liveDateString || 'Live'}</span>
-                <span>·</span>
-                <span className="font-semibold text-slate-600 dark:text-slate-300">{t(currentShift)}</span>
-                <span>·</span>
-                <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                  <Clock className="w-3 h-3 text-emerald-500 inline" />
-                  {t('updated')} {liveTimeString}
-                </span>
-              </p>
+              <DashboardLiveClock currentLanguage={currentLanguage} t={t} />
             </div>
           </div>
 
