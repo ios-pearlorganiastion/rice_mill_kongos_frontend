@@ -67,20 +67,16 @@ const FAQS = [
   },
 ];
 
-export default function HomePage() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const { t } = useLanguage();
-  const headline = t('home_headline');
+function TypewriterHeadline({ text }: { text: string }) {
   const [typedHeadline, setTypedHeadline] = useState('');
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const timeoutId = window.setTimeout(() => setTypedHeadline(headline), 0);
-      return () => window.clearTimeout(timeoutId);
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setTypedHeadline(text);
+      return;
     }
 
-    const characters = Array.from(headline);
+    const characters = Array.from(text);
     let index = 0;
     const intervalId = window.setInterval(() => {
       index += 1;
@@ -92,7 +88,27 @@ export default function HomePage() {
     }, 40);
 
     return () => window.clearInterval(intervalId);
-  }, [headline]);
+  }, [text]);
+
+  return (
+    <h1
+      aria-label={text}
+      className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-[1.15]"
+    >
+      <span aria-hidden="true">{typedHeadline}</span>
+      <span
+        aria-hidden="true"
+        className="inline-block h-[0.9em] border-r-4 border-emerald-600 align-middle ml-1 animate-pulse motion-reduce:animate-none"
+      />
+    </h1>
+  );
+}
+
+export default function HomePage() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const { t } = useLanguage();
+  const headline = t('home_headline');
 
   const toggleFaq = (index: number) => {
     setOpenFaq(openFaq === index ? null : index);
@@ -211,16 +227,7 @@ export default function HomePage() {
             <span>{t('home_badge')}</span>
           </div>
 
-          <h1
-            aria-label={headline}
-            className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-[1.15]"
-          >
-            <span aria-hidden="true">{typedHeadline}</span>
-            <span
-              aria-hidden="true"
-              className="inline-block h-[0.9em] border-r-4 border-emerald-600 align-middle ml-1 animate-pulse motion-reduce:animate-none"
-            />
-          </h1>
+          <TypewriterHeadline text={headline} />
 
           <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed">
             {t('home_description')}

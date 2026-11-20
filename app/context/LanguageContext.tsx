@@ -1,7 +1,7 @@
 // app/context/LanguageContext.tsx
 "use client";
 
-import React, { createContext, useContext, useEffect, useSyncExternalStore } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useCallback, useSyncExternalStore } from "react";
 import { LANGUAGES, LanguageOption, translations } from "./translations";
 import uiKeywords from "./ui-keywords.json";
 
@@ -61,8 +61,13 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
     languageListeners.forEach((listener) => listener());
   };
 
-  // Translation helper function (Fallback: English ya Key khud)
-  const t = (key: string): string => {
+  const lookupCache = useMemo(() => new Map<string, string>(), [currentLanguage]);
+
+  // Translation helper function with memoized cache for instant O(1) lookups
+  const t = useCallback((key: string): string => {
+    const cached = lookupCache.get(key);
+    if (cached !== undefined) return cached;
+
     const dictionaryKey = uiTextKeyByEnglish.get(key) || key;
     const localeValue = keywordTranslations[currentLanguage]?.[dictionaryKey];
     const getNestedTranslation = (
@@ -74,7 +79,7 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
       const value = (localeValues as Record<string, unknown>)[dictionaryKey];
       return typeof value === "string" ? value : undefined;
     };
-    return (
+    const result = (
       translations[currentLanguage]?.[key] ||
       (typeof localeValue === "string" ? localeValue : undefined) ||
       getNestedTranslation("auth") ||
@@ -87,7 +92,10 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
       translations["en"]?.[key] ||
       key
     );
-  };
+
+    lookupCache.set(key, result);
+    return result;
+  }, [currentLanguage, lookupCache]);
 
   const currentLangInfo =
     LANGUAGES.find((l) => l.code === currentLanguage) || LANGUAGES[0];
