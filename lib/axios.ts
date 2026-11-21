@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const api = axios.create({
   // A build can point the app at another backend (e.g. staging) by setting NEXT_PUBLIC_API_BASE_URL.
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://rice-mill-kongos-backend.onrender.com',
+  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://79m1j1qk-8000.inc1.devtunnels.ms',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -35,6 +35,7 @@ api.interceptors.response.use(
         localStorage.removeItem('kognos_role');
         localStorage.removeItem('kognos_user');
         localStorage.removeItem('user_mobile');
+        localStorage.removeItem('user_email');
         window.location.href = '/login';
       }
     }

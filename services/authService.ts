@@ -3,9 +3,18 @@ import api from '../lib/axios';
 export interface SendOtpResponse {
   detail: string;
   mobile?: string;
+  email?: string;
   role?: string;
   role_display?: string;
-  otp?: string;
+  otp?: string | null;
+}
+
+export interface EmailLoginResponse {
+  detail: string;
+  email: string;
+  role: string;
+  role_display?: string;
+  otp?: string | null;
 }
 
 export interface UserEntity {
@@ -15,6 +24,8 @@ export interface UserEntity {
   name?: string;
   email?: string | null;
   mobile?: string;
+  address?: string | null;
+  profile_pic_url?: string | null;
   role?: string;
   role_display?: string;
   is_active?: boolean;
@@ -47,8 +58,12 @@ export interface UnifiedLoginResult {
   access_token: string;
   token_type: string;
   role: string;
+  role_display?: string;
   user_name: string;
   mobile: string;
+  email?: string | null;
+  must_change_password?: boolean;
+  user?: UserEntity;
   profile: UserProfile;
 }
 
@@ -112,6 +127,67 @@ export function normalizeUserRole(rawRole: unknown): string {
 }
 
 export const authService = {
+  // 🟢 EMAIL + PASSWORD LOGIN (Brevo SMTP sends 6-digit verification code to email)
+  loginWithEmail: async (email: string, password: string): Promise<EmailLoginResponse> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPassword = password.trim();
+
+    const res = await api.post<EmailLoginResponse>('/auth/login', {
+      email: cleanEmail,
+      password: cleanPassword,
+    });
+
+    return res.data;
+  },
+
+  // 🟢 VERIFY EMAIL OTP & ISSUE ACCESS TOKEN
+  verifyEmailOtp: async (email: string, otp: string): Promise<UnifiedLoginResult> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanOtp = otp.trim();
+
+    const res = await api.post<LoginResponse>('/auth/verify-otp', {
+      email: cleanEmail,
+      otp: cleanOtp,
+    });
+
+    const data = res.data;
+    const profile = data.profile || data.user;
+    const realName =
+      profile?.name ||
+      profile?.full_name ||
+      data.user?.full_name ||
+      data.user?.username ||
+      'User';
+
+    const normalizedRole = normalizeUserRole(data.role || profile?.role || data.user?.role) || 'owner';
+
+    const finalProfile: UserProfile = {
+      id: profile?.id,
+      name: realName,
+      full_name: realName,
+      email: cleanEmail || profile?.email || null,
+      mobile: profile?.mobile || data.user?.mobile || '',
+      address: profile?.address || null,
+      profile_pic_url: profile?.profile_pic_url || null,
+      role: normalizedRole,
+      role_display: data.role_display || profile?.role_display,
+      is_active: profile?.is_active ?? true,
+    };
+
+    return {
+      access_token: data.access_token,
+      token_type: data.token_type || 'bearer',
+      role: normalizedRole,
+      role_display: data.role_display || profile?.role_display,
+      user_name: realName,
+      mobile: profile?.mobile || data.user?.mobile || '',
+      email: cleanEmail,
+      must_change_password: data.must_change_password,
+      user: data.user,
+      profile: finalProfile,
+    };
+  },
+
   // 🟢 SINGLE UNIFIED SEND OTP (All roles supported from 1 endpoint)
   sendOtp: async (mobile: string): Promise<{ data: SendOtpResponse; detectedType: string }> => {
     const cleanMobile = mobile.trim();
@@ -179,6 +255,7 @@ export const authService = {
       localStorage.removeItem('kognos_user');
       localStorage.removeItem('user_profile');
       localStorage.removeItem('user_mobile');
+      localStorage.removeItem('user_email');
     }
   },
 };

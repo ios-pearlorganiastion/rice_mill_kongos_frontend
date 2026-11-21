@@ -13,6 +13,10 @@ import {
   RefreshCw,
   AlertCircle,
   CheckCircle2,
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
 } from 'lucide-react';
 
 const RESEND_AFTER_SECONDS = 30;
@@ -50,16 +54,20 @@ export default function LoginPage() {
     return val && val !== key ? val : fallback;
   };
 
-  const [step, setStep] = useState<'mobile' | 'code'>('mobile');
-  const [mobile, setMobile] = useState('');
+  const [step, setStep] = useState<'credentials' | 'code'>('credentials');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState('');
 
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [countdown, setCountdown] = useState(RESEND_AFTER_SECONDS);
   const [apiMessage, setApiMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const mobileValid = /^\d{10}$/.test(mobile);
+  const emailValid = /^\S+@\S+\.\S+$/.test(email.trim());
+  const formValid = emailValid && password.trim().length > 0;
   const isDark = resolvedMode === 'dark';
 
   useEffect(() => {
@@ -81,29 +89,46 @@ export default function LoginPage() {
 
   const handleSendCode = async (event: FormEvent) => {
     event.preventDefault();
-    if (!mobileValid || isSendingOtp) return;
+    if (!formValid || isSendingOtp) return;
 
     setIsSendingOtp(true);
     setApiMessage(null);
 
     try {
-      const result = await authService.sendOtp(mobile.trim());
+      const result = await authService.loginWithEmail(email.trim(), password.trim());
       setStep('code');
+      setCode('');
       setCountdown(RESEND_AFTER_SECONDS);
 
-      if (result.data.otp) {
-        setCode(result.data.otp);
-        setApiMessage({ type: 'success', text: `OTP sent! (Test OTP: ${result.data.otp})` });
-      } else {
-        setApiMessage({
-          type: 'success',
-          text: result.data.detail || `6-digit code sent to +91 ${mobile}`,
-        });
-      }
+      setApiMessage({
+        type: 'success',
+        text: result.detail || `A 6-digit verification code has been sent to ${result.email || email.trim()}`,
+      });
     } catch (err) {
       setApiMessage({ type: 'error', text: extractErrorMessage(err) });
     } finally {
       setIsSendingOtp(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!emailValid || isSendingOtp || isResending) return;
+
+    setIsResending(true);
+    setApiMessage(null);
+
+    try {
+      const result = await authService.loginWithEmail(email.trim(), password.trim());
+      setCode('');
+      setCountdown(RESEND_AFTER_SECONDS);
+      setApiMessage({
+        type: 'success',
+        text: result.detail || `A new verification code has been sent to ${result.email || email.trim()}`,
+      });
+    } catch (err) {
+      setApiMessage({ type: 'error', text: extractErrorMessage(err) });
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -115,17 +140,20 @@ export default function LoginPage() {
     setApiMessage(null);
 
     try {
-      const user = await authService.loginWithOtp(mobile.trim(), code.trim());
+      const res = await authService.verifyEmailOtp(email.trim(), code.trim());
 
-      localStorage.setItem('access_token', user.access_token);
-      localStorage.setItem('token_type', user.token_type);
-      localStorage.setItem('user_role', user.role);
-      localStorage.setItem('kognos_role', JSON.stringify({ id: user.role, label: user.user_name }));
-      localStorage.setItem('kognos_user', user.user_name);
-      localStorage.setItem('user_mobile', user.mobile);
+      localStorage.setItem('access_token', res.access_token);
+      localStorage.setItem('token_type', res.token_type);
+      localStorage.setItem('user_role', res.role);
+      localStorage.setItem('kognos_role', JSON.stringify({ id: res.role, label: res.role_display || res.role }));
+      localStorage.setItem('kognos_user', res.user?.full_name || res.profile?.name || email.trim());
+      localStorage.setItem('user_email', res.user?.email || email.trim());
+      if (res.user?.mobile) localStorage.setItem('user_mobile', res.user.mobile);
 
-      if (user.profile) {
-        localStorage.setItem('user_profile', JSON.stringify(user.profile));
+      if (res.profile) {
+        localStorage.setItem('user_profile', JSON.stringify(res.profile));
+      } else if (res.user) {
+        localStorage.setItem('user_profile', JSON.stringify(res.user));
       } else {
         localStorage.removeItem('user_profile');
       }
@@ -342,58 +370,84 @@ export default function LoginPage() {
               </div>
             )}
 
-            {step === 'mobile' ? (
-              /* STEP 1: Enter Mobile Number */
-              <form onSubmit={handleSendCode} noValidate>
-                <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                  {getT('sign_in', 'Sign in')}
-                </h1>
-
-                <p className="mt-1.5 mb-6 text-sm text-slate-500 dark:text-slate-400 leading-normal">
-                  {getT(
-                    'registered_mobile',
-                    'We will send a 6-digit code to your registered mobile number.'
-                  )}
-                </p>
-
+            {step === 'credentials' ? (
+              /* STEP 1: Enter Email & Password */
+              <form onSubmit={handleSendCode} noValidate className="space-y-4">
                 <div>
-                  <label
-                    htmlFor="mobile"
-                    className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
-                  >
-                    {getT('mobile_number', 'Mobile number')}
-                  </label>
-                  <div className="flex">
-                    <span className="flex items-center rounded-l-lg border border-r-0 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-base text-slate-600 dark:text-slate-300 tabular-nums md:text-sm select-none">
-                      +91
-                    </span>
-                    <input
-                      id="mobile"
-                      type="tel"
-                      inputMode="numeric"
-                      autoComplete="tel-national"
-                      maxLength={10}
-                      placeholder={getT('phone_placeholder', '10-digit number')}
-                      value={mobile}
-                      onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
-                      className="w-full rounded-r-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-slate-500 dark:focus:border-slate-400 focus:ring-1 focus:ring-slate-500 dark:focus:ring-slate-400 tabular-nums"
-                    />
+                  <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
+                    {getT('sign_in', 'Sign in')}
+                  </h1>
+
+                  <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400 leading-normal">
+                    Enter your email and password to receive a one-time verification code.
+                  </p>
+                </div>
+
+                <div className="space-y-3 pt-2">
+                  <div>
+                    <label
+                      htmlFor="email"
+                      className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+                    >
+                      Email address
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400 pointer-events-none" />
+                      <input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="name@company.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-slate-500 dark:focus:border-slate-400 focus:ring-1 focus:ring-slate-500 dark:focus:ring-slate-400"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="password"
+                      className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+                    >
+                      Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400 pointer-events-none" />
+                      <input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-10 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-slate-500 dark:focus:border-slate-400 focus:ring-1 focus:ring-slate-500 dark:focus:ring-slate-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5"
+                        tabIndex={-1}
+                      >
+                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  disabled={!mobileValid || isSendingOtp}
+                  disabled={!formValid || isSendingOtp}
                   className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium text-white transition-opacity disabled:opacity-50 cursor-pointer shadow-xs active:scale-[0.99]"
                   style={{ backgroundColor: accent.primary }}
                 >
                   {isSendingOtp ? (
                     <>
                       <RefreshCw className="size-3.5 animate-spin" />
-                      <span>{getT('sending_code', 'Sending code...')}</span>
+                      <span>Sending verification code...</span>
                     </>
                   ) : (
-                    <span>{getT('send_code', 'Send code')}</span>
+                    <span>Send verification code</span>
                   )}
                 </button>
               </form>
@@ -404,19 +458,7 @@ export default function LoginPage() {
                   {getT('enter_code', 'Enter the code')}
                 </h1>
                 <p className="mt-1.5 mb-6 text-sm text-slate-500 dark:text-slate-400 leading-normal">
-                  {getT('code_sent_to', 'Sent to')} +91 {mobile.slice(0, 5)} {mobile.slice(5)}.{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep('mobile');
-                      setCode('');
-                      setApiMessage(null);
-                    }}
-                    className="font-medium underline underline-offset-2 transition-colors cursor-pointer"
-                    style={{ color: accent.primary }}
-                  >
-                    {getT('change_number', 'Change number')}
-                  </button>
+                  Verification code sent to <span className="font-medium text-slate-800 dark:text-slate-200">{email}</span>.
                 </p>
 
                 <div>
@@ -464,14 +506,13 @@ export default function LoginPage() {
                     {getT('resend_prompt', "Didn't receive code?")}{' '}
                     <button
                       type="button"
-                      onClick={(e) => {
-                        handleSendCode(e);
-                        setCountdown(RESEND_AFTER_SECONDS);
-                      }}
-                      className="font-medium underline cursor-pointer"
+                      disabled={isResending}
+                      onClick={handleResendCode}
+                      className="font-medium underline cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
                       style={{ color: accent.primary }}
                     >
-                      {getT('resend', 'Resend code')}
+                      {isResending && <RefreshCw className="size-3 animate-spin" />}
+                      <span>{getT('resend', 'Resend code')}</span>
                     </button>
                   </p>
                 )}
