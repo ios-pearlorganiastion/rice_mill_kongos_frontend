@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { authService, normalizeUserRole, type UserProfile } from '../../services/authService';
+import attendanceService from '../../services/attendanceService';
 import {
   Home,
   Truck,
@@ -27,6 +28,7 @@ import {
   CalendarDays,
   UserRound,
   MapPin,
+  UserCheck,
 } from 'lucide-react';
 
 interface NavItem {
@@ -186,6 +188,15 @@ const NAV_GROUPS: NavGroup[] = [
     groupKey: 'people',
     items: [
       {
+        name: 'Attendance',
+        href: '/dashboard/attendance',
+        icon: UserCheck,
+        key: 'attendance',
+        subtitleKey: 'attendance_subtitle',
+        iconColor: 'text-teal-600 dark:text-teal-400',
+        iconBg: 'bg-teal-50 dark:bg-teal-950/60',
+      },
+      {
         name: 'HR & labour',
         href: '/dashboard/hr',
         icon: Users,
@@ -199,16 +210,16 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const ROLE_NAV_KEYS: Record<string, string[]> = {
-  hr: ['overview', 'hr_labour'],
-  accounts: ['overview', 'accounts', 'reports'],
-  gate_guard: ['overview', 'gate_entry'],
-  weighbridge: ['overview', 'weighbridge'],
-  supervisor: ['overview', 'gate_entry', 'weighbridge', 'mandi_update'],
-  godown_incharge: ['overview', 'paddy_stock'],
-  checker: ['overview'],
-  milling: ['overview', 'milling', 'schedule'],
-  finished_stock: ['overview', 'finished_stock'],
-  sales_dispatch: ['overview', 'sales_dispatch'],
+  hr: ['overview', 'attendance', 'hr_labour'],
+  accounts: ['overview', 'attendance', 'accounts', 'reports'],
+  gate_guard: ['overview', 'attendance', 'gate_entry'],
+  weighbridge: ['overview', 'attendance', 'weighbridge'],
+  supervisor: ['overview', 'attendance', 'gate_entry', 'weighbridge', 'mandi_update'],
+  godown_incharge: ['overview', 'attendance', 'paddy_stock'],
+  checker: ['overview', 'attendance'],
+  milling: ['overview', 'attendance', 'milling', 'schedule'],
+  finished_stock: ['overview', 'attendance', 'finished_stock'],
+  sales_dispatch: ['overview', 'attendance', 'sales_dispatch'],
 };
 
 const ROLE_LABELS: Record<string, string> = {
@@ -241,7 +252,7 @@ function getStoredRole() {
     try {
       const profile = JSON.parse(profileStr);
       if (profile.role) return normalizeUserRole(profile.role);
-    } catch {}
+    } catch { }
   }
 
   return normalizeUserRole(localStorage.getItem('kognos_role')) || 'owner';
@@ -255,7 +266,7 @@ function getStoredProfileSnapshot() {
   if (profileStr) {
     try {
       profile = JSON.parse(profileStr) as UserProfile;
-    } catch {}
+    } catch { }
   }
 
   const token = localStorage.getItem('access_token') || '';
@@ -381,6 +392,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showProfilePopup, setShowProfilePopup] = useState(false);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
+  const [dutyStatus, setDutyStatus] = useState<string>('NOT_CHECKED_IN');
+
+  useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token')?.trim() : null;
+    if (!token || pathname === '/dashboard/attendance') return;
+
+    let isMounted = true;
+    const fetchDuty = async () => {
+      try {
+        const res = await attendanceService.getMyStatus();
+        if (isMounted && res?.status) {
+          setDutyStatus(res.status);
+        }
+      } catch { }
+    };
+
+    fetchDuty();
+    return () => {
+      isMounted = false;
+    };
+  }, [pathname]);
 
   const userName = userProfile.name || userProfile.full_name || 'User';
 
@@ -406,7 +438,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const allItems = useMemo(() => NAV_GROUPS.flatMap((g) => g.items), []);
   const visibleNavGroups = useMemo(() => {
     if (normalizedRole === 'owner') return NAV_GROUPS;
-    const visibleNavKeys = ROLE_NAV_KEYS[normalizedRole] || ['overview'];
+    const roleKeys = ROLE_NAV_KEYS[normalizedRole] || ['overview'];
+    const visibleNavKeys = Array.from(new Set([...roleKeys, 'attendance']));
     return NAV_GROUPS.map((group) => ({
       ...group,
       items: group.items.filter((item) => visibleNavKeys.includes(item.key)),
@@ -440,9 +473,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div
-      className={`h-screen w-screen flex overflow-hidden font-sans transition-colors duration-200 ${
-        resolvedMode === 'dark' ? 'dark bg-[#0b0f19] text-slate-100' : 'bg-[#f7f5ff] text-slate-800'
-      }`}
+      className={`h-screen w-screen flex overflow-hidden font-sans transition-colors duration-200 ${resolvedMode === 'dark' ? 'dark bg-[#0b0f19] text-slate-100' : 'bg-[#f7f5ff] text-slate-800'
+        }`}
     >
       {/* Mobile Drawer Overlay */}
       {sidebarOpen && (
@@ -454,9 +486,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* 1. SIDEBAR */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-60 bg-white dark:bg-[#111726] border-r border-violet-100/90 dark:border-slate-800/80 flex flex-col justify-between shrink-0 transform transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 w-60 bg-white dark:bg-[#111726] border-r border-violet-100/90 dark:border-slate-800/80 flex flex-col justify-between shrink-0 transform transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+          }`}
       >
         <div className="flex flex-col h-full overflow-hidden">
           {/* Top Logo */}
@@ -489,7 +520,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {grp.group && (
                   <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 px-3 py-0.5 uppercase tracking-wider">
                     {grp.groupKey &&
-                    t(`group_${grp.groupKey}`) !== `group_${grp.groupKey}`
+                      t(`group_${grp.groupKey}`) !== `group_${grp.groupKey}`
                       ? t(`group_${grp.groupKey}`)
                       : grp.group}
                   </div>
@@ -509,11 +540,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${
-                        isActive
-                          ? 'font-bold shadow-2xs'
-                          : 'text-slate-600 dark:text-slate-300 hover:bg-violet-50/60 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
-                      }`}
+                      className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${isActive
+                        ? 'font-bold shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-violet-50/60 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+                        }`}
                       style={{
                         backgroundColor: isActive
                           ? resolvedMode === 'dark'
@@ -541,11 +571,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="p-3 border-t border-violet-100/90 dark:border-slate-800/80 space-y-2 shrink-0 bg-white dark:bg-[#111726]">
           <Link
             href="/dashboard/settings"
-            className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${
-              pathname === '/dashboard/settings'
-                ? 'font-bold shadow-2xs'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-violet-50/60 dark:hover:bg-slate-800'
-            }`}
+            className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${pathname === '/dashboard/settings'
+              ? 'font-bold shadow-2xs'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-violet-50/60 dark:hover:bg-slate-800'
+              }`}
             style={{
               backgroundColor:
                 pathname === '/dashboard/settings'
@@ -618,6 +647,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Quick Header Punch In / Punch Out Button */}
+            <Link
+              href="/dashboard/attendance"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-2xs ${dutyStatus === 'ON_DUTY'
+                ? 'border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 hover:bg-rose-100'
+                : 'border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
+                }`}
+              title={
+                dutyStatus === 'ON_DUTY'
+                  ? 'Currently ON DUTY • Tap to view or Punch Out'
+                  : 'Currently Punched Out • Tap to Punch In'
+              }
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${dutyStatus === 'ON_DUTY' ? 'bg-rose-500 animate-ping' : 'bg-emerald-500'
+                  }`}
+              />
+              <span>{dutyStatus === 'ON_DUTY' ? 'Punch Out' : 'Punch In'}</span>
+            </Link>
+
             <button
               type="button"
               onClick={() => setThemeMode(resolvedMode === 'dark' ? 'light' : 'dark')}
