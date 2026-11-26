@@ -57,3 +57,34 @@ export const INWARD_STATUS_STYLES: Record<string, string> = {
   COMPLETED: 'bg-slate-100 text-slate-700 border-slate-200',
   CANCELLED: 'bg-rose-50 text-rose-700 border-rose-200',
 };
+
+/** ₹ prefix, 2 decimals (e.g. ₹654,500.00) - per the Inward Module cheat sheet. */
+export function formatINR(value?: number | string | null): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const n = Number(value);
+  return Number.isFinite(n)
+    ? `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : String(value);
+}
+
+export const INVOICE_STATUS_STYLES: Record<string, string> = {
+  DRAFT_EDITABLE: 'bg-amber-50 text-amber-700 border-amber-200',
+  SETTLED_LOCKED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+};
+
+export const INVOICE_STATUS_LABELS: Record<string, string> = {
+  DRAFT_EDITABLE: 'Draft · editable',
+  SETTLED_LOCKED: 'Settled · locked',
+};
+
+export const SHORTAGE_STYLES: Record<string, string> = {
+  RED_SHORTAGE: 'bg-rose-50 text-rose-700 border-rose-200',
+  YELLOW_EXCESS: 'bg-yellow-50 text-yellow-800 border-yellow-300',
+  GREEN_MATCH: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  NONE: 'bg-slate-100 text-slate-500 border-slate-200',
+};
+
+export const INVOICE_TYPE_LABELS: Record<string, string> = {
+  INVOICE_1_LABOR: 'Invoice 1 · Labor',
+  INVOICE_2_MATERIAL: 'Invoice 2 · Material',
+};

@@ -1,34 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useTheme } from '../../context/ThemeContext';
 import {
-  Users,
   HardHat,
   Package,
   Banknote,
-  CheckCircle2,
-  Clock,
-  Plus,
-  CalendarCheck,
-  X,
-  Truck,
-  Scale,
-  Warehouse,
-  Cog,
-  Building,
-  AlertCircle,
-  Coins,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import HrStaffManagement from '../../components/HrStaffManagement';
-
-interface AttendanceSection {
-  section: string;
-  present: number;
-  total: number;
-  absentNames: string;
-}
+import HrAttendanceManagement from '../../components/HrAttendanceManagement';
 
 interface LabourGang {
   name: string;
@@ -52,15 +32,6 @@ function formatNumber(num: number): string {
   }
   return lastThree;
 }
-
-const INITIAL_ATTENDANCE: AttendanceSection[] = [
-  { section: 'Gate', present: 4, total: 4, absentNames: 'None' },
-  { section: 'Weighbridge', present: 3, total: 3, absentNames: 'None' },
-  { section: 'Godown', present: 9, total: 10, absentNames: 'Ravi Kumar' },
-  { section: 'Milling', present: 14, total: 16, absentNames: 'Sonu, Deepak Saini' },
-  { section: 'Packaging', present: 8, total: 10, absentNames: 'Ajay, Monu' },
-  { section: 'Office', present: 4, total: 5, absentNames: 'Neha Arora (leave)' },
-];
 
 const INITIAL_GANGS: LabourGang[] = [
   {
@@ -94,96 +65,22 @@ const INITIAL_GANGS: LabourGang[] = [
 
 export default function HrLabourPage() {
   const { t } = useLanguage();
-  const { accent } = useTheme();
 
-  const [attendance, setAttendance] = useState<AttendanceSection[]>(INITIAL_ATTENDANCE);
   const [gangs] = useState<LabourGang[]>(INITIAL_GANGS);
-
-  // Modals
-  const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
-  const [selectedSection, setSelectedSection] = useState('Milling');
-  const [presentInput, setPresentInput] = useState('14');
-
-  // Totals calculations matching exact numbers
-  const totalPresent = attendance.reduce((sum, item) => sum + item.present, 0);
-  const totalStaff = attendance.reduce((sum, item) => sum + item.total, 0);
-  const totalAbsent = totalStaff - totalPresent;
 
   const totalWorkers = gangs.reduce((sum, g) => sum + g.workers, 0);
   const totalBags = gangs.reduce((sum, g) => sum + g.bags, 0);
   const totalLabourCost = gangs.reduce((sum, g) => sum + g.amount, 0);
 
-  // Handle Attendance Update
-  const handleUpdateAttendance = (e: React.FormEvent) => {
-    e.preventDefault();
-    const pVal = Number(presentInput) || 0;
-
-    setAttendance(
-      attendance.map((sec) => {
-        if (sec.section === selectedSection) {
-          const clamped = Math.min(sec.total, Math.max(0, pVal));
-          return {
-            ...sec,
-            present: clamped,
-            absentNames: clamped === sec.total ? 'None' : `${sec.total - clamped} staff marked absent`,
-          };
-        }
-        return sec;
-      })
-    );
-
-    setIsAttendanceModalOpen(false);
-  };
-
   return (
     <div className="space-y-6 max-w-7xl animate-in fade-in duration-200">
-      {/* ========================================================
-          0. TOP ACTION STRIP (MATCHING SCREENSHOT BUTTONS)
-         ======================================================== */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
-        <div>
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {t('ui_3cc9a93a52cb')}</span>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          {/* Mark Attendance Button (Teal / Accent Solid) */}
-          <button
-            type="button"
-            onClick={() => setIsAttendanceModalOpen(true)}
-            className="px-4 py-2 rounded-xl text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-transform active:scale-95 hover:opacity-95"
-            style={{ backgroundColor: accent?.primary || '#0d9488' }}
-          >
-            <CalendarCheck className="w-4 h-4" />
-            <span>{t('ui_3632c7913379')}</span>
-          </button>
-        </div>
-      </div>
+      {/* LIVE ATTENDANCE: dashboard, records, manual entry, shifts, monthly statement */}
+      <HrAttendanceManagement />
 
       {/* ========================================================
           1. TOP 4-CARD METRIC STRIP (WITH COLORFUL ACCENTS)
          ======================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1 - Staff on duty (Blue) */}
-        <div className="bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 p-5 space-y-2 shadow-xs hover:border-blue-300 dark:hover:border-blue-800 transition-all group">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-            <span className="text-xs font-semibold">{t('ui_7c10ba316f1e')}</span>
-            <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-2xs transition-transform group-hover:scale-110">
-              <Users className="w-4.5 h-4.5" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-              {totalPresent}
-            </span>
-            <span className="text-base font-semibold text-slate-500 dark:text-slate-400">
-              {t('ui_de04fa0e29f9')}{' '}{totalStaff}
-            </span>
-          </div>
-          <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">
-            {totalAbsent} {' '}{t('ui_16ca7689b5f9')}</p>
-        </div>
-
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Metric 2 - Labour gangs working (Amber) */}
         <div className="bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 p-5 space-y-2 shadow-xs hover:border-amber-300 dark:hover:border-amber-800 transition-all group">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
@@ -240,71 +137,8 @@ export default function HrLabourPage() {
           2. TWO COLUMNS: ATTENDANCE (LEFT) + LABOUR GANGS (RIGHT)
          ======================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Attendance by section */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 shadow-xs p-6 space-y-4 transition-colors">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              {t('ui_97c2dcc159f0')}</h2>
-            <span className="text-xs text-slate-400 font-medium">{t('ui_207500b7cce9')}</span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-semibold">
-                  <th className="pb-3 pl-1">{t('ui_f2c6b564bd81')}</th>
-                  <th className="pb-3 text-center sm:text-left">{t('ui_4e9f7a31eef4')}</th>
-                  <th className="pb-3 pr-1">{t('ui_e92452c8d3e2')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 font-medium">
-                {attendance.map((row) => (
-                  <tr
-                    key={row.section}
-                    className="hover:bg-violet-50/30 dark:hover:bg-slate-800/40 transition-colors"
-                  >
-                    <td className="py-3 pl-1 font-semibold text-slate-900 dark:text-white">
-                      {row.section}
-                    </td>
-                    <td className="py-3 font-mono text-center sm:text-left">
-                      <span
-                        className={
-                          row.present === row.total
-                            ? 'text-slate-900 dark:text-white font-bold'
-                            : 'text-amber-700 dark:text-amber-400 font-bold'
-                        }
-                      >
-                        {row.present} {' '}{t('ui_de04fa0e29f9')}{' '}{row.total}
-                      </span>
-                    </td>
-                    <td className="py-3 pr-1">
-                      {row.absentNames === 'None' ? (
-                        <span className="text-slate-400 font-normal">{t('ui_6eef6648406c')}</span>
-                      ) : (
-                        <span className="text-rose-600 dark:text-rose-400 font-medium">
-                          {row.absentNames}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-
-                {/* Total Attendance Row */}
-                <tr className="border-t-2 border-slate-200 dark:border-slate-700 font-bold text-slate-900 dark:text-white">
-                  <td className="py-3.5 pl-1 font-bold">{t('ui_b25928c69902')}</td>
-                  <td className="py-3.5 font-mono text-center sm:text-left">
-                    {totalPresent} {' '}{t('ui_de04fa0e29f9')}{' '}{totalStaff}
-                  </td>
-                  <td className="py-3.5 pr-1 font-bold text-rose-600 dark:text-rose-400">
-                    {totalAbsent} {' '}{t('ui_16ca7689b5f9')}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
         {/* Right Column: Labour gangs today */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 shadow-xs p-6 space-y-4 transition-colors">
+        <div className="lg:col-span-12 bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 shadow-xs p-6 space-y-4 transition-colors">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
               {t('ui_5822f040dcd9')}</h2>
@@ -380,80 +214,6 @@ export default function HrLabourPage() {
       {/* STAFF HIRING & MASTER LIST (live API: /staff/hr/hire-json, /staff/hr/all) */}
       <HrStaffManagement />
 
-
-      {/* ========================================================
-          4. MODAL: MARK ATTENDANCE
-         ======================================================== */}
-      {isAttendanceModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#111726] rounded-3xl max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div>
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                  {t('ui_9a0ec524a95f')}</h3>
-                <p className="text-[11px] text-slate-400">{t('ui_9f308657724c')}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAttendanceModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleUpdateAttendance} className="space-y-4 text-xs">
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">
-                  {t('ui_69b10cc9911d')}</label>
-                <select
-                  value={selectedSection}
-                  onChange={(e) => {
-                    setSelectedSection(e.target.value);
-                    const found = attendance.find((s) => s.section === e.target.value);
-                    if (found) setPresentInput(String(found.present));
-                  }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-white outline-none"
-                >
-                  {attendance.map((sec) => (
-                    <option key={sec.section} value={sec.section}>
-                      {sec.section} {' '}{t('ui_4182685ee49d')}{' '}{sec.total} {' '}{t('ui_460af448fc35')}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">
-                  {t('ui_f3c3a76d054a')}</label>
-                <input
-                  type="number"
-                  min="0"
-                  max={attendance.find((s) => s.section === selectedSection)?.total || 20}
-                  required
-                  value={presentInput}
-                  onChange={(e) => setPresentInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsAttendanceModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300"
-                >
-                  {t('ui_77dfd2135f4d')}</button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs cursor-pointer active:scale-95 transition-transform"
-                  style={{ backgroundColor: accent?.primary || '#0d9488' }}
-                >
-                  {t('ui_7872df7d85c0')}</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
     </div>
   );
