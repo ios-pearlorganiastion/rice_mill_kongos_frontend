@@ -29,6 +29,7 @@ import {
   UserRound,
   MapPin,
   UserCheck,
+  ReceiptText,
 } from 'lucide-react';
 
 interface NavItem {
@@ -101,6 +102,15 @@ const NAV_GROUPS: NavGroup[] = [
         subtitleKey: 'godown_subtitle',
         iconColor: 'text-emerald-600 dark:text-emerald-400',
         iconBg: 'bg-emerald-50 dark:bg-emerald-950/60',
+      },
+      {
+        name: 'Inward settlement',
+        href: '/dashboard/inward-settlement',
+        icon: ReceiptText,
+        key: 'inward_settlement',
+        subtitleKey: 'inward_settlement_subtitle',
+        iconColor: 'text-orange-600 dark:text-orange-400',
+        iconBg: 'bg-orange-50 dark:bg-orange-950/60',
       },
     ],
   },
@@ -211,12 +221,12 @@ const NAV_GROUPS: NavGroup[] = [
 
 const ROLE_NAV_KEYS: Record<string, string[]> = {
   hr: ['overview', 'attendance', 'hr_labour'],
-  accounts: ['overview', 'attendance', 'accounts', 'reports'],
+  accounts: ['overview', 'attendance', 'inward_settlement', 'accounts', 'reports'],
   gate_guard: ['overview', 'attendance', 'gate_entry'],
-  weighbridge: ['overview', 'attendance', 'weighbridge'],
-  supervisor: ['overview', 'attendance', 'gate_entry', 'weighbridge', 'mandi_update'],
+  weighbridge: ['overview', 'attendance', 'weighbridge', 'inward_settlement'],
+  supervisor: ['overview', 'attendance', 'gate_entry', 'weighbridge', 'mandi_update', 'inward_settlement'],
   godown_incharge: ['overview', 'attendance', 'paddy_stock'],
-  checker: ['overview', 'attendance'],
+  checker: ['overview', 'attendance', 'inward_settlement'],
   milling: ['overview', 'attendance', 'milling', 'schedule'],
   finished_stock: ['overview', 'attendance', 'finished_stock'],
   sales_dispatch: ['overview', 'attendance', 'sales_dispatch'],

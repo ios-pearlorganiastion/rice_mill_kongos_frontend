@@ -1,3 +1,4 @@
+import axios from 'axios';
 import api from '../lib/axios';
 
 export interface PunchInPayload {
@@ -56,6 +57,155 @@ export interface MonthlySummary {
   overtime_hours: number;
 }
 
+// ---------------------------------------------------------------------------
+// HR & ADMIN ATTENDANCE (owner / admin / hr roles)
+// Dates: YYYY-MM-DD, times: 24h HH:MM  (QR location APIs intentionally skipped)
+// ---------------------------------------------------------------------------
+export type PunchMethod = 'QR_SCAN' | 'SELF_BUTTON' | 'HR_MANUAL';
+export type AttendanceStatus = 'PRESENT' | 'HALF_DAY' | 'ABSENT' | 'ON_DUTY' | 'OFF_DUTY';
+export type ManualEntryAction = 'FULL_DAY_RECORD' | 'PUNCH_IN' | 'PUNCH_OUT';
+
+export interface HrDashboard {
+  date: string;
+  total_active_staff: number;
+  on_duty_count: number;
+  not_checked_in_count: number;
+  late_arrivals_count: number;
+  off_duty_completed_count: number;
+  qr_scan_punches_count: number;
+  self_button_punches_count: number;
+  hr_manual_punches_count: number;
+}
+
+export interface HrRecordsParams {
+  date?: string;
+  role?: string;
+  search?: string;
+  method?: PunchMethod | '';
+  status?: AttendanceStatus | '';
+  skip?: number;
+  limit?: number; // default 50, max 200
+}
+
+export interface HrAttendanceRecord {
+  id: number;
+  user_id: number;
+  user_name: string;
+  user_role?: string;
+  attendance_date: string;
+  punch_in_time?: string | null;
+  punch_out_time?: string | null;
+  punch_in_method?: string | null;
+  punch_out_method?: string | null;
+  status: string;
+  is_late?: boolean;
+  late_minutes?: number;
+  net_working_minutes?: number;
+  overtime_minutes?: number;
+}
+
+export interface HrRecordsResponse {
+  total: number;
+  skip: number;
+  limit: number;
+  records: HrAttendanceRecord[];
+}
+
+export interface ManualEntryPayload {
+  target_user_id: number;
+  attendance_date: string;
+  action: ManualEntryAction;
+  punch_in_time?: string;
+  punch_out_time?: string;
+  status: 'PRESENT' | 'HALF_DAY' | 'ON_DUTY';
+  reason: string; // mandatory, min 3 chars
+}
+
+export interface Shift {
+  id: number;
+  name: string;
+  code: string;
+  start_time: string;
+  end_time: string;
+  is_overnight: boolean;
+  grace_period_minutes: number;
+  break_duration_minutes: number;
+  full_day_minimum_minutes: number;
+  half_day_minimum_minutes: number;
+  is_active: boolean;
+}
+
+export type ShiftCreatePayload = Omit<Shift, 'id' | 'is_active'>;
+
+export interface ShiftAssignmentPayload {
+  user_id: number;
+  shift_id: number;
+  effective_from: string;
+  effective_to: string | null;
+}
+
+export interface ShiftAssignmentResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface StatementGeneratePayload {
+  month: number;
+  year: number;
+  title?: string;
+}
+
+export interface StatementItem {
+  id: number;
+  user_id: number;
+  user_name: string;
+  user_role?: string;
+  present_days: number;
+  absent_days: number;
+  half_days: number;
+  approved_paid_leaves: number;
+  overtime_hours: number;
+  total_working_hours: number;
+  payable_days: number;
+  notes?: string | null;
+}
+
+export interface MonthlyStatement {
+  id: number;
+  month: number;
+  year: number;
+  title: string;
+  status: string; // DRAFT on generation
+  generated_by_name?: string | null;
+  approved_by_name?: string | null;
+  submitted_at?: string | null;
+  created_at: string;
+  items: StatementItem[];
+}
+
+/** Turns FastAPI/axios errors into the messages the guide asks for (400/401/403/404). */
+export function extractAttendanceError(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    const status = err.response?.status;
+    const detail = err.response?.data?.detail;
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail)) {
+      return detail
+        .map((d: { loc?: unknown[]; msg?: string }) =>
+          `${Array.isArray(d.loc) ? d.loc[d.loc.length - 1] + ': ' : ''}${d.msg ?? ''}`,
+        )
+        .join(', ');
+    }
+    if (status === 401) return 'Session expired. Please login again.';
+    if (status === 403) return 'You do not have HR/Admin permissions.';
+    if (status === 404) return 'Selected employee or shift not found.';
+    if (!err.response) return 'Cannot reach the server. Check your connection.';
+    return err.message;
+  }
+  if (err instanceof Error) return err.message;
+  return 'An unexpected error occurred';
+}
+
 function getBrowserDeviceMeta(): string {
   if (typeof window === 'undefined') return 'Web Browser';
   const ua = window.navigator.userAgent;
@@ -108,6 +258,57 @@ export const attendanceService = {
     const res = await api.get<MonthlySummary>('/attendance/my-summary', {
       params: { month, year },
     });
+    return res.data;
+  },
+
+  // ===================== HR & ADMIN =====================
+
+  // 1. GET /attendance/hr/dashboard?target_date=YYYY-MM-DD (defaults to today on server)
+  getHrDashboard: async (targetDate?: string): Promise<HrDashboard> => {
+    const res = await api.get<HrDashboard>('/attendance/hr/dashboard', {
+      params: targetDate ? { target_date: targetDate } : undefined,
+    });
+    return res.data;
+  },
+
+  // 2. GET /attendance/hr/records  (empty filters are not sent)
+  getHrRecords: async (params: HrRecordsParams = {}): Promise<HrRecordsResponse> => {
+    const clean: Record<string, string | number> = {};
+    (Object.keys(params) as (keyof HrRecordsParams)[]).forEach((k) => {
+      const v = params[k];
+      if (v !== undefined && v !== null && v !== '') clean[k] = v as string | number;
+    });
+    const res = await api.get<HrRecordsResponse>('/attendance/hr/records', { params: clean });
+    return res.data;
+  },
+
+  // 3. POST /attendance/hr/manual-entry
+  createManualEntry: async (payload: ManualEntryPayload): Promise<unknown> => {
+    const res = await api.post('/attendance/hr/manual-entry', payload);
+    return res.data;
+  },
+
+  // 4. GET /attendance/hr/shifts
+  getShifts: async (): Promise<Shift[]> => {
+    const res = await api.get<Shift[]>('/attendance/hr/shifts');
+    return res.data;
+  },
+
+  // 5. POST /attendance/hr/shifts  (400 "Shift code already exists")
+  createShift: async (payload: ShiftCreatePayload): Promise<Shift> => {
+    const res = await api.post<Shift>('/attendance/hr/shifts', payload);
+    return res.data;
+  },
+
+  // 6. POST /attendance/hr/shift-assignments  (effective_to: null = permanent)
+  assignShift: async (payload: ShiftAssignmentPayload): Promise<ShiftAssignmentResponse> => {
+    const res = await api.post<ShiftAssignmentResponse>('/attendance/hr/shift-assignments', payload);
+    return res.data;
+  },
+
+  // 7. POST /attendance/hr/statements/generate  (creates a DRAFT statement)
+  generateStatement: async (payload: StatementGeneratePayload): Promise<MonthlyStatement> => {
+    const res = await api.post<MonthlyStatement>('/attendance/hr/statements/generate', payload);
     return res.data;
   },
 };
