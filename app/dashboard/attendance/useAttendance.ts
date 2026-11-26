@@ -99,7 +99,15 @@ export function useAttendance(): UseAttendanceReturn {
       const data = await attendanceService.getMyStatus();
       if (!isMounted.current) return;
 
-      setStatusData(data);
+      const isUnclosed = Boolean(
+        data.attendance_record?.punch_in_time && !data.attendance_record?.punch_out_time
+      );
+      const normalizedStatus = isUnclosed ? 'ON_DUTY' : (data.status || 'NOT_CHECKED_IN');
+
+      setStatusData({
+        ...data,
+        status: normalizedStatus,
+      });
       if (data.attendance_record) {
         setLastRecord(data.attendance_record);
       }
@@ -152,6 +160,25 @@ export function useAttendance(): UseAttendanceReturn {
         } else {
           setHasMore(false);
           setHistory(res);
+        }
+
+        // Auto-sync: if page 0 has a record with punch_in but no punch_out, user is ON_DUTY!
+        if (pageNum === 0 && res.length > 0) {
+          const latest = res[0];
+          if (latest && latest.punch_in_time && !latest.punch_out_time) {
+            setLastRecord(latest);
+            setStatusData((prev) => {
+              if (prev?.status === 'ON_DUTY') return prev;
+              return {
+                status: 'ON_DUTY',
+                shift_name: latest.shift_name || prev?.shift_name || 'General Shift',
+                shift_timings: prev?.shift_timings || '09:00 - 18:00',
+                on_duty_since: latest.punch_in_time,
+                elapsed_minutes: 0,
+                attendance_record: latest,
+              };
+            });
+          }
         }
       } else {
         setHistory([]);
@@ -238,6 +265,28 @@ export function useAttendance(): UseAttendanceReturn {
     } catch (err: unknown) {
       if (!isMounted.current) return false;
       const errorMsg = extractErrorMessage(err);
+
+      // Auto-detect if user is already checked in and switch UI to ON_DUTY immediately
+      const isAlreadyCheckedIn =
+        errorMsg.toLowerCase().includes('already checked in') ||
+        errorMsg.toLowerCase().includes('already punched in') ||
+        errorMsg.toLowerCase().includes('duty session');
+
+      if (isAlreadyCheckedIn) {
+        setStatusData((prev) => ({
+          status: 'ON_DUTY',
+          shift_name: prev?.shift_name || 'General Shift',
+          shift_timings: prev?.shift_timings || '09:00 - 18:00',
+          on_duty_since: prev?.on_duty_since || new Date().toISOString(),
+          elapsed_minutes: 0,
+          attendance_record: prev?.attendance_record || null,
+        }));
+        setActionError(null);
+        setActionSuccessMessage('Active duty session detected. Switched to Punch Out.');
+        loadHistory(0);
+        return false;
+      }
+
       setActionError(errorMsg);
 
       // In case 400 means already checked in, re-fetch status to synchronize UI

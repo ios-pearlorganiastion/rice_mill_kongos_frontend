@@ -57,15 +57,18 @@ export default function AttendanceActionCard({
 }: AttendanceActionCardProps) {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
-  const status = (statusData?.status || 'NOT_CHECKED_IN').toUpperCase();
-  const isOnDuty = status === 'ON_DUTY';
+  // Active or completed record details
+  const activeRecord = statusData?.attendance_record || lastRecord;
+  const hasUnclosedRecord = Boolean(activeRecord?.punch_in_time && !activeRecord?.punch_out_time);
+
+  const rawStatus = (statusData?.status || (hasUnclosedRecord ? 'ON_DUTY' : 'NOT_CHECKED_IN')).toUpperCase();
+  const isOnDuty = rawStatus === 'ON_DUTY' || hasUnclosedRecord;
+  const status = isOnDuty ? 'ON_DUTY' : rawStatus;
   const hasPreviousShiftToday =
-    status === 'PRESENT' || status === 'HALF_DAY' || status === 'OFF_DUTY';
+    !isOnDuty && (status === 'PRESENT' || status === 'HALF_DAY' || status === 'OFF_DUTY');
 
   const statusCfg = getAttendanceStatusConfig(status);
 
-  // Active or completed record details
-  const activeRecord = statusData?.attendance_record || lastRecord;
   const shiftName = statusData?.shift_name || activeRecord?.shift_name || 'General Shift';
   const shiftTimings = statusData?.shift_timings || '09:00 - 18:00';
   const punchInTime = activeRecord?.punch_in_time;
