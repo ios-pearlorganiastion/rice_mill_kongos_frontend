@@ -1,9 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useLanguage } from './context/LanguageContext';
-import LanguageSelector from './components/LanguageSelector';
+
+const LanguageSelector = dynamic(() => import('./components/LanguageSelector'), {
+  ssr: false,
+});
 import {
   Wheat,
   Truck,

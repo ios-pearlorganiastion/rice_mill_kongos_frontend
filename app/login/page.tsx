@@ -1,11 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, type FormEvent } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { authService } from '../../services/authService';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import LanguageSelector from '../components/LanguageSelector';
+
+const LanguageSelector = dynamic(() => import('../components/LanguageSelector'), {
+  ssr: false,
+});
 import axios from 'axios';
 import {
   Moon,
