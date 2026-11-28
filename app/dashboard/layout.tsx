@@ -26,6 +26,7 @@ import {
   X,
   Clock,
   CalendarDays,
+  CalendarClock,
   UserRound,
   MapPin,
   UserCheck,
@@ -152,6 +153,15 @@ const NAV_GROUPS: NavGroup[] = [
         iconColor: 'text-amber-600 dark:text-amber-400',
         iconBg: 'bg-amber-50 dark:bg-amber-950/60',
       },
+      {
+        name: 'Appointments',
+        href: '/dashboard/appointments',
+        icon: CalendarClock,
+        key: 'appointments',
+        subtitleKey: 'appointments_subtitle',
+        iconColor: 'text-violet-600 dark:text-violet-400',
+        iconBg: 'bg-violet-50 dark:bg-violet-950/60',
+      },
     ],
   },
   {
@@ -220,16 +230,16 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const ROLE_NAV_KEYS: Record<string, string[]> = {
-  hr: ['overview', 'attendance', 'hr_labour'],
-  accounts: ['overview', 'attendance', 'inward_settlement', 'accounts', 'reports'],
-  gate_guard: ['overview', 'attendance', 'gate_entry'],
-  weighbridge: ['overview', 'attendance', 'weighbridge', 'inward_settlement'],
-  supervisor: ['overview', 'attendance', 'gate_entry', 'weighbridge', 'mandi_update', 'inward_settlement'],
-  godown_incharge: ['overview', 'attendance', 'paddy_stock'],
-  checker: ['overview', 'attendance', 'inward_settlement'],
-  milling: ['overview', 'attendance', 'milling', 'schedule'],
-  finished_stock: ['overview', 'attendance', 'finished_stock'],
-  sales_dispatch: ['overview', 'attendance', 'sales_dispatch'],
+  hr: ['overview', 'attendance', 'hr_labour', 'appointments'],
+  accounts: ['overview', 'attendance', 'inward_settlement', 'accounts', 'reports', 'appointments'],
+  gate_guard: ['overview', 'attendance', 'gate_entry', 'appointments'],
+  weighbridge: ['overview', 'attendance', 'weighbridge', 'inward_settlement', 'appointments'],
+  supervisor: ['overview', 'attendance', 'gate_entry', 'weighbridge', 'mandi_update', 'inward_settlement', 'appointments'],
+  godown_incharge: ['overview', 'attendance', 'paddy_stock', 'appointments'],
+  checker: ['overview', 'attendance', 'inward_settlement', 'appointments'],
+  milling: ['overview', 'attendance', 'milling', 'schedule', 'appointments'],
+  finished_stock: ['overview', 'attendance', 'finished_stock', 'appointments'],
+  sales_dispatch: ['overview', 'attendance', 'sales_dispatch', 'appointments'],
 };
 
 const ROLE_LABELS: Record<string, string> = {

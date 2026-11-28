@@ -1,17 +1,31 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { useTheme } from '../../context/ThemeContext';
 import { useAttendance } from './useAttendance';
 import AttendanceActionCard from './components/AttendanceActionCard';
-import AttendanceSummary from './components/AttendanceSummary';
-import AttendanceHistory from './components/AttendanceHistory';
 import {
   RotateCcw,
   UserCheck,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+
+// Leaf-level Island Architecture: lazy-load secondary metrics & history chunks on demand
+const AttendanceSummary = dynamic(() => import('./components/AttendanceSummary'), {
+  loading: () => (
+    <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-6 h-48 animate-pulse" />
+  ),
+  ssr: false,
+});
+
+const AttendanceHistory = dynamic(() => import('./components/AttendanceHistory'), {
+  loading: () => (
+    <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-6 h-64 animate-pulse" />
+  ),
+  ssr: false,
+});
 
 export default function AttendancePage() {
   const { accent } = useTheme();

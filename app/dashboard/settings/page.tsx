@@ -1,13 +1,17 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { ACCENT_PRESETS, AccentColorKey } from '../../themeConfig';
 import { Check } from 'lucide-react';
 import { authService } from '../../../services/authService';
-import LanguageSelector from '../../components/LanguageSelector';
+
+const LanguageSelector = dynamic(() => import('../../components/LanguageSelector'), {
+  ssr: false,
+});
 
 export default function SettingsPage() {
   const router = useRouter();

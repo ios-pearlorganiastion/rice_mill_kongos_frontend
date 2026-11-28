@@ -1,14 +1,32 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   HardHat,
   Package,
   Banknote,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
-import HrStaffManagement from '../../components/HrStaffManagement';
-import HrAttendanceManagement from '../../components/HrAttendanceManagement';
+
+// Leaf-level Island Architecture: lazy-load heavy management modules into separate parallel chunks
+const HrAttendanceManagement = dynamic(() => import('../../components/HrAttendanceManagement'), {
+  loading: () => (
+    <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-8 h-96 animate-pulse flex items-center justify-center text-slate-400 text-sm font-medium">
+      Loading Attendance Management Module...
+    </div>
+  ),
+  ssr: false,
+});
+
+const HrStaffManagement = dynamic(() => import('../../components/HrStaffManagement'), {
+  loading: () => (
+    <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-8 h-96 animate-pulse flex items-center justify-center text-slate-400 text-sm font-medium">
+      Loading Staff Management Module...
+    </div>
+  ),
+  ssr: false,
+});
 
 interface LabourGang {
   name: string;
