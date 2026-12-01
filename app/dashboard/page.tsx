@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { normalizeUserRole } from '../../services/authService';
+import GateGuardDashboard from '../components/GateGuardDashboard';
+import AttendanceDashboardCard from './attendance/components/AttendanceDashboardCard';
 import {
   Truck,
   Scale,
@@ -50,7 +52,7 @@ function getStoredRole() {
   return normalizeUserRole(directRole || kognosRole) || 'owner';
 }
 
-export default function DashboardPage() {
+function RoleDashboard() {
   const { accent, currentTheme } = useTheme();
   const { t } = useLanguage();
   const role = useSyncExternalStore(subscribeToStorage, getStoredRole, () => '');
@@ -517,70 +519,7 @@ export default function DashboardPage() {
   // 4. GATE GUARD DASHBOARD (PDF Page 1 & 2: Checkpoint #1)
   // =========================================================================
   if (role === 'gate_guard') {
-    return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-            <span className="text-xs font-semibold text-slate-400">{t('ui_f859d28debfd')}</span>
-            <div className="text-2xl font-black text-slate-900">{t('ui_f59c719f7fca')}</div>
-            <div className="text-[11px] text-slate-400">{t('ui_5a0b55ea1d4a')}</div>
-          </div>
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-            <span className="text-xs font-semibold text-slate-400">{t('ui_25b03cbaea1c')}</span>
-            <div className="text-2xl font-black text-amber-600">{t('ui_ce1b3c30ade3')}</div>
-            <div className="text-[11px] text-slate-400">{t('ui_e56cdda85d44')}</div>
-          </div>
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-            <span className="text-xs font-semibold text-slate-400">{t('ui_f5c98663f3eb')}</span>
-            <div className="text-2xl font-black text-blue-600">{t('ui_054fd135b99a')}</div>
-            <div className="text-[11px] text-slate-400">{t('ui_a0f6833d23d1')}</div>
-          </div>
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-            <span className="text-xs font-semibold text-slate-400">{t('ui_65c0b8522ded')}</span>
-            <div className="text-2xl font-black text-emerald-600">{t('ui_3857ab037d70')}</div>
-            <div className="text-[11px] text-slate-400">{t('ui_0193f198c13f')}</div>
-          </div>
-        </div>
-
-        <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
-          <h2 className="text-base font-bold text-slate-900">{t('ui_5f0c40da58b3')}</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 text-slate-400">
-                  <th className="pb-3">{t('ui_a1141eb96836')}</th>
-                  <th className="pb-3">{t('ui_6c82e6dd8680')}</th>
-                  <th className="pb-3">{t('ui_9bb28c0dd307')}</th>
-                  <th className="pb-3">{t('ui_93f2d33c62c1')}</th>
-                  <th className="pb-3">{t('ui_85e646fbb9f6')}</th>
-                  <th className="pb-3">{t('ui_bae7d5be7082')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {[
-                  { token: '#TK-4825', time: '14:22 PM', vehicle: 'HR 45 B 9811', farmer: 'Surinder Pal', variety: 'PR-126 Paddy', status: 'Token Issued' },
-                  { token: '#TK-4824', time: '14:05 PM', vehicle: 'DL 01 AB 7741', farmer: 'Gurmeet Farm', variety: '1509 Basmati', status: 'Weighbridge Line' },
-                  { token: '#TK-4823', time: '13:40 PM', vehicle: 'UP 14 TT 1029', farmer: 'Rameshwar Lal', variety: 'Sharbati Paddy', status: 'Gross Weight Done' },
-                ].map((row) => (
-                  <tr key={row.token} className="hover:bg-slate-50/70">
-                    <td className="py-3 font-bold text-slate-900">{row.token}</td>
-                    <td className="py-3 font-mono">{row.time}</td>
-                    <td className="py-3 font-mono font-bold">{row.vehicle}</td>
-                    <td className="py-3">{row.farmer}</td>
-                    <td className="py-3">{row.variety}</td>
-                    <td className="py-3">
-                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
-                        {t(row.status)}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    );
+    return <GateGuardDashboard />;
   }
 
   // =========================================================================
@@ -1219,6 +1158,16 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <div className="space-y-6">
+      {/* Daily 12:00 PM IST attendance card - available to every logged-in role */}
+      <AttendanceDashboardCard />
+      <RoleDashboard />
     </div>
   );
 }

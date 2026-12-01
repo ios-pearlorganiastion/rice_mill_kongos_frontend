@@ -164,6 +164,15 @@ export function getAttendanceStatusConfig(rawStatus?: string | null): StatusBadg
         borderClass: 'border-blue-500',
         icon: ShieldCheck,
       };
+    case 'INCOMPLETE':
+      return {
+        label: 'Incomplete (no punch out)',
+        badgeClass: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-800',
+        textClass: 'text-orange-600 dark:text-orange-400',
+        bgClass: 'bg-orange-500',
+        borderClass: 'border-orange-500',
+        icon: AlertCircle,
+      };
     case 'ABSENT':
       return {
         label: 'Absent',

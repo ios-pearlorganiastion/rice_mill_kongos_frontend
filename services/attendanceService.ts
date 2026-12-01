@@ -45,6 +45,37 @@ export interface MyStatusResponse {
   attendance_record?: AttendanceRecord | null;
 }
 
+/** GET /attendance/dashboard - any role, daily 12:00 PM IST cycle. */
+export type DashboardAttendanceStatus =
+  | 'NOT_CHECKED_IN'
+  | 'ON_DUTY'
+  | 'PRESENT'
+  | 'HALF_DAY'
+  | 'INCOMPLETE'
+  | 'ABSENT';
+
+export interface AttendanceDashboard {
+  attendance_date: string;
+  cycle_start: string;
+  cycle_end: string;
+  user_id: number;
+  user_name: string;
+  role: string;
+  status: DashboardAttendanceStatus | string;
+  can_punch_in: boolean;
+  can_punch_out: boolean;
+  punch_in_time: string | null;
+  punch_out_time: string | null;
+  punch_in_display: string; // "12:30 PM" or "N/A"
+  punch_out_display: string; // "06:30 PM" or "N/A"
+  is_live_counting: boolean;
+  todays_working_seconds: number;
+  todays_working_minutes: number;
+  todays_working_hours: number;
+  todays_working_formatted: string; // "02h 15m 30s"
+  server_time: string;
+}
+
 export interface MonthlySummary {
   month: number;
   year: number;
@@ -221,10 +252,16 @@ export const attendanceService = {
   punchIn: async (payload?: PunchInPayload): Promise<AttendanceRecord> => {
     const body: PunchInPayload = {
       method: payload?.method || 'SELF_BUTTON',
-      device_meta: payload?.device_meta || 'Android Mobile App',
+      ...(payload?.device_meta ? { device_meta: payload.device_meta } : {}),
       ...(payload?.qr_code ? { qr_code: payload.qr_code } : {}),
     };
     const res = await api.post<AttendanceRecord>('/attendance/punch-in', body);
+    return res.data;
+  },
+
+  // Any-role dashboard: 12 PM IST cycle, "N/A" punch times, live working hours (GET /attendance/dashboard)
+  getDashboard: async (): Promise<AttendanceDashboard> => {
+    const res = await api.get<AttendanceDashboard>('/attendance/dashboard');
     return res.data;
   },
 
@@ -238,7 +275,7 @@ export const attendanceService = {
   punchOut: async (payload?: PunchOutPayload): Promise<AttendanceRecord> => {
     const body: PunchOutPayload = {
       method: payload?.method || 'SELF_BUTTON',
-      device_meta: payload?.device_meta || 'Android Mobile App',
+      ...(payload?.device_meta ? { device_meta: payload.device_meta } : {}),
       ...(payload?.qr_code ? { qr_code: payload.qr_code } : {}),
     };
     const res = await api.post<AttendanceRecord>('/attendance/punch-out', body);
