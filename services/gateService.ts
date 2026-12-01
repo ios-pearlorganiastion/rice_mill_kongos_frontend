@@ -8,7 +8,66 @@ import type { InwardListResponse, InwardTruck } from './weighbridgeService';
 export const GATE_ENDPOINTS = {
   verifyEntry: '/gate/inward/entry', // alias: /staff/gate_guard/inward/verify-entry
   list: '/gate/inward/list',
+  dashboard: '/staff/gate_guard/dashboard', // alias: /gate/inward/dashboard
+  entry: (identifier: string) => `/gate/inward/${encodeURIComponent(identifier)}`, // PATCH / DELETE
 } as const;
+
+export interface GateGuardRecentEntry {
+  inward_id: number;
+  gate_token: string;
+  vehicle_number: string;
+  driver_name: string;
+  material_type: string;
+  procurement_channel: string;
+  gross_weight_kg: string | null;
+  gate_entry_date_time: string | null;
+  status: string;
+  verified_by_name: string | null;
+}
+
+export interface GateGuardDashboard {
+  target_date: string;
+  guard_id: number;
+  guard_name: string;
+  role: string;
+  total_gate_entries_done: number;
+  today_gate_entries_done: number;
+  my_total_gate_entries_done: number;
+  my_today_gate_entries_done: number;
+  pending_gate_verification_count: number;
+  trucks_inside_mill_count: number;
+  completed_exited_trucks_count: number;
+  cancelled_entries_count: number;
+  legacy_registered_entries_count: number;
+  government_channel_entries_count: number;
+  private_channel_entries_count: number;
+  today_total_gross_weight_kg: string;
+  today_total_gross_weight_mt: string;
+  recent_gate_entries: GateGuardRecentEntry[];
+}
+
+export interface GateEntryUpdatePayload {
+  driver_name?: string;
+  driver_mobile?: string;
+  transporter_name?: string;
+  challan_number?: string;
+  gate_entry_date_time?: string;
+  remarks?: string;
+}
+
+export interface GateEntryDeleteResponse {
+  status: string;
+  action_taken: 'reverted_to_weighbridge_registered' | 'soft_deleted';
+  detail: string;
+  inward_id: number;
+  gate_token: string;
+  vehicle_number: string;
+  current_entry_status: string;
+}
+
+/** Edit / delete are allowed only while the truck has not moved past the gate. */
+export const canModifyGateEntry = (status?: string | null) =>
+  status === 'GATE_ENTRY_COMPLETED' || status === 'REGISTERED';
 
 export interface GateEntryPayload {
   vehicle_number: string;
@@ -36,5 +95,30 @@ export const gateService = {
     const data = response.data;
     if (Array.isArray(data)) return { total: data.length, items: data };
     return { total: data?.total ?? data?.items?.length ?? 0, items: data?.items ?? [] };
+  },
+
+  // GET /staff/gate_guard/dashboard?date=YYYY-MM-DD
+  getDashboard: async (date?: string): Promise<GateGuardDashboard> => {
+    const response = await api.get<GateGuardDashboard>(GATE_ENDPOINTS.dashboard, {
+      params: date ? { date } : undefined,
+    });
+    return response.data;
+  },
+
+  // PATCH /gate/inward/{token}  (partial update; 400 once past GATE_ENTRY_COMPLETED)
+  editEntry: async (identifier: string, payload: GateEntryUpdatePayload): Promise<GateEntryResponse> => {
+    const body = Object.fromEntries(
+      Object.entries(payload).filter(([, v]) => typeof v === 'string' && v.trim() !== ''),
+    );
+    const response = await api.patch<GateEntryResponse>(GATE_ENDPOINTS.entry(identifier), body);
+    return response.data;
+  },
+
+  // DELETE /gate/inward/{token}?permanent=false|true
+  deleteEntry: async (identifier: string, permanent = false): Promise<GateEntryDeleteResponse> => {
+    const response = await api.delete<GateEntryDeleteResponse>(GATE_ENDPOINTS.entry(identifier), {
+      params: { permanent },
+    });
+    return response.data;
   },
 };

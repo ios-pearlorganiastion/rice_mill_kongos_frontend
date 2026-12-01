@@ -16,6 +16,7 @@ export const INWARD_ENDPOINTS = {
   register: '/weighbridge/inward/register', // alias: /staff/weighbridge/inward/register
   list: '/weighbridge/inward/list',
   detail: (token: string) => `/weighbridge/inward/${encodeURIComponent(token.trim())}`,
+  dashboard: '/staff/weighbridge/dashboard',
 } as const;
 
 export type ProcurementChannel = 'Government' | 'Private';
@@ -42,6 +43,37 @@ export interface WeighbridgeRegisterPayload {
   private_procurement_details?: string | null;
 }
 
+export interface PrintableSlip {
+  mill_name: string;
+  slip_title: string;
+  slip_number?: string | null;
+  gross_slip_number?: string | null;
+  tare_slip_number?: string | null;
+  gate_token: string;
+  vehicle_number: string;
+  driver_name?: string | null;
+  transporter_name?: string | null;
+  material_type?: string | null;
+  expected_quantity_unit?: string | null;
+  procurement_channel?: string | null;
+  mandi_name?: string | null;
+  challan_number?: string | null;
+  private_procurement_details?: string | null;
+  gross_weight_kg?: number | string | null;
+  gross_date_time?: string | null;
+  tare_weight_kg?: number | string | null;
+  tare_date_time?: string | null;
+  net_weight_kg?: number | string | null;
+  gross_operator_name?: string | null;
+  tare_operator_name?: string | null;
+  arrival_date_time?: string | null;
+  remarks?: string | null;
+  status: string;
+  barcode_data?: string | null;
+  barcode_image?: string | null;
+  next_step?: string | null;
+}
+
 export interface InwardTruck {
   inward_id?: number | null;
   gate_token: string;
@@ -64,7 +96,70 @@ export interface InwardTruck {
   remarks?: string | null;
   barcode_data?: string | null;
   barcode_image?: string | null;
+  gross_date_time?: string | null;
+  gross_operator_name?: string | null;
+  tare_weight_kg?: number | string | null;
+  tare_slip_number?: string | null;
+  tare_date_time?: string | null;
+  tare_operator_name?: string | null;
+  net_weight_kg?: number | string | null;
+  /** Full printable slip (list / edit responses) - used by View modal + Print slip. */
+  slip?: PrintableSlip | null;
 }
+
+/** PATCH /weighbridge/inward/{token} - send only the changed fields. */
+export interface InwardUpdatePayload {
+  vehicle_number?: string;
+  driver_name?: string;
+  transporter_name?: string | null;
+  material_type?: string;
+  expected_quantity_unit?: string;
+  procurement_channel?: ProcurementChannel;
+  gross_weight?: number;
+  challan_number?: string | null;
+  private_procurement_details?: string | null;
+  arrival_date_time?: string | null;
+  remarks?: string | null;
+}
+
+export interface InwardDeleteResponse {
+  status: string;
+  detail: string;
+  inward_id: number;
+  gate_token: string;
+  vehicle_number: string;
+}
+
+/** GET /staff/weighbridge/dashboard */
+export interface WeighbridgeDashboard {
+  target_date: string;
+  operator_id: number;
+  operator_name: string;
+  role: string;
+  total_completed_weighments: number;
+  total_gross_weighments: number;
+  total_tare_weighments: number;
+  today_completed_weighments: number;
+  today_gross_weighments: number;
+  today_tare_weighments: number;
+  my_completed_weighments: number;
+  my_gross_weighments: number;
+  my_today_completed_weighments: number;
+  my_today_gross_weighments: number;
+  pending_gross_count: number;
+  pending_tare_count: number;
+  discrepancy_flagged_count: number;
+  cancelled_count: number;
+  total_net_weight_kg: string;
+  total_net_weight_quintals: string;
+  total_net_weight_mt: string;
+  today_net_weight_kg: string;
+  today_net_weight_quintals: string;
+  today_net_weight_mt: string;
+}
+
+/** Only WEIGHBRIDGE_REGISTERED rows can be edited / deleted (backend returns 400 otherwise). */
+export const canModifyInward = (status?: string | null): boolean => status === 'WEIGHBRIDGE_REGISTERED';
 
 export interface InwardListResponse {
   total: number;
@@ -104,6 +199,26 @@ export const weighbridgeService = {
   // GET /weighbridge/inward/{token}  (gate token OR vehicle number)
   getInwardByToken: async (tokenOrVehicle: string): Promise<InwardTruck> => {
     const response = await api.get<InwardTruck>(INWARD_ENDPOINTS.detail(tokenOrVehicle));
+    return response.data;
+  },
+
+  // PATCH /weighbridge/inward/{token}  (only while status === WEIGHBRIDGE_REGISTERED)
+  updateInward: async (token: string, payload: InwardUpdatePayload): Promise<InwardTruck> => {
+    const response = await api.patch<InwardTruck>(INWARD_ENDPOINTS.detail(token), payload);
+    return response.data;
+  },
+
+  // DELETE /weighbridge/inward/{token}  (only while status === WEIGHBRIDGE_REGISTERED)
+  deleteInward: async (token: string): Promise<InwardDeleteResponse> => {
+    const response = await api.delete<InwardDeleteResponse>(INWARD_ENDPOINTS.detail(token));
+    return response.data;
+  },
+
+  // GET /staff/weighbridge/dashboard?date=YYYY-MM-DD  (date optional)
+  getDashboard: async (date?: string): Promise<WeighbridgeDashboard> => {
+    const response = await api.get<WeighbridgeDashboard>(INWARD_ENDPOINTS.dashboard, {
+      params: date ? { date } : undefined,
+    });
     return response.data;
   },
 };

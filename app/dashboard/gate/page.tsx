@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ShieldCheck, Search, RefreshCw, Truck, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
+import { ShieldCheck, Search, RefreshCw, Truck, Clock, CheckCircle2, AlertCircle, Pencil, Trash2 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
-import { gateService, type GateEntryResponse } from '../../../services/gateService';
+import { gateService, canModifyGateEntry, type GateEntryResponse } from '../../../services/gateService';
+import { EditGateEntryModal, DeleteGateEntryModal } from '../../components/GateEntryEditDeleteModals';
 import type { InwardTruck } from '../../../services/weighbridgeService';
 import { extractErrorMessage, formatDateTime, formatKg } from '../../../lib/inward';
 import InwardStatusBadge from '../../components/InwardStatusBadge';
@@ -24,6 +25,9 @@ export default function GateEntryPage() {
   const [isLoadingList, setIsLoadingList] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState<InwardTruck | null>(null);
+  const [deleting, setDeleting] = useState<InwardTruck | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const loadEntries = useCallback(async () => {
     setIsLoadingList(true);
@@ -217,6 +221,10 @@ export default function GateEntryPage() {
           </div>
         </div>
 
+        {notice && (
+          <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>
+        )}
+
         {listError && (
           <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
             {listError}
@@ -281,6 +289,16 @@ export default function GateEntryPage() {
                           Use number
                         </button>
                       )}
+                      {canModifyGateEntry(row.status) && (
+                        <div className="flex justify-end gap-1">
+                          <button type="button" title="Edit" onClick={() => setEditing(row)} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button type="button" title="Delete / revert" onClick={() => setDeleting(row)} className="rounded-md border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -289,6 +307,21 @@ export default function GateEntryPage() {
           </table>
         </div>
       </section>
+
+      {editing && (
+        <EditGateEntryModal
+          truck={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setNotice(`Gate entry ${editing.gate_token} updated.`); void loadEntries(); }}
+        />
+      )}
+      {deleting && (
+        <DeleteGateEntryModal
+          truck={deleting}
+          onClose={() => setDeleting(null)}
+          onDone={(msg) => { setNotice(msg); void loadEntries(); }}
+        />
+      )}
     </div>
   );
 }

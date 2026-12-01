@@ -4,7 +4,7 @@ import React from 'react';
 import dynamic from 'next/dynamic';
 import { useTheme } from '../../context/ThemeContext';
 import { useAttendance } from './useAttendance';
-import AttendanceActionCard from './components/AttendanceActionCard';
+import AttendanceDashboardCard from './components/AttendanceDashboardCard';
 import {
   RotateCcw,
   UserCheck,
@@ -33,18 +33,9 @@ export default function AttendancePage() {
   const {
     statusData,
     statusLoading,
-    statusError,
-    liveSeconds,
     lastRecord,
-
     punchInLoading,
     punchOutLoading,
-    actionError,
-    actionSuccessMessage,
-    punchIn,
-    punchOut,
-    clearActionError,
-    clearActionSuccess,
 
     selectedMonth,
     selectedYear,
@@ -62,7 +53,6 @@ export default function AttendancePage() {
     nextPage,
     prevPage,
 
-    refreshStatus,
     refreshSummary,
     refreshHistory,
     refreshAll,
@@ -127,22 +117,12 @@ export default function AttendancePage() {
         </div>
       </div>
 
-      {/* 1. Punch In/Out Action Card with Live Duty Timer */}
-      <AttendanceActionCard
-        statusData={statusData}
-        statusLoading={statusLoading}
-        statusError={statusError}
-        liveSeconds={liveSeconds}
-        lastRecord={lastRecord}
-        punchInLoading={punchInLoading}
-        punchOutLoading={punchOutLoading}
-        actionError={actionError}
-        actionSuccessMessage={actionSuccessMessage}
-        onPunchIn={punchIn}
-        onPunchOut={punchOut}
-        onClearError={clearActionError}
-        onClearSuccess={clearActionSuccess}
-        onRetry={refreshStatus}
+      {/* 1. Any-role daily 12:00 PM IST cycle card (GET /attendance/dashboard + punch in/out) */}
+      <AttendanceDashboardCard
+        onChanged={() => {
+          void refreshSummary();
+          void refreshHistory();
+        }}
       />
 
       {/* 2. Monthly Attendance Summary Metrics */}
