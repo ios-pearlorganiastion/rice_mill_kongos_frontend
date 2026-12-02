@@ -7,6 +7,7 @@ import { weighbridgeService, type InwardTruck } from '../../../services/weighbri
 import { supervisorService } from '../../../services/supervisorService';
 import { extractErrorMessage, formatDateTime, formatKg } from '../../../lib/inward';
 import InwardStatusBadge from '../../components/InwardStatusBadge';
+import SupervisorDashboardCards from '../../components/SupervisorDashboardCards';
 
 const inputClass =
   'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
@@ -89,6 +90,8 @@ export default function SupervisorMandiPage() {
 
   return (
     <div className="space-y-6">
+      <SupervisorDashboardCards />
+
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <span

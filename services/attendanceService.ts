@@ -13,6 +13,15 @@ export interface PunchOutPayload {
   qr_code?: string;
 }
 
+/** Entry / exit GPS fix returned with selfie attendance (Cloudinary selfie + live GPS). */
+export interface AttendanceLocation {
+  latitude: number | null;
+  longitude: number | null;
+  accuracy_meters?: number | null;
+  address?: string | null;
+  google_maps_url?: string | null;
+}
+
 export interface AttendanceRecord {
   id: number;
   user_id: number;
@@ -34,6 +43,14 @@ export interface AttendanceRecord {
   status: string;
   marked_by_name?: string | null;
   manual_reason?: string | null;
+  // Selfie + GPS proof (Cloudinary HTTPS URLs)
+  punch_in_selfie_url?: string | null;
+  punch_out_selfie_url?: string | null;
+  punch_in_location?: AttendanceLocation | null;
+  punch_out_location?: AttendanceLocation | null;
+  punch_in_google_maps_url?: string | null;
+  punch_out_google_maps_url?: string | null;
+  google_maps_url?: string | null;
 }
 
 export interface MyStatusResponse {
@@ -43,9 +60,17 @@ export interface MyStatusResponse {
   on_duty_since?: string | null;
   elapsed_minutes: number;
   attendance_record?: AttendanceRecord | null;
+  // /attendance/my-status is an alias of /attendance/dashboard, so these may be present too.
+  can_punch_in?: boolean;
+  can_punch_out?: boolean;
+  punch_in_display?: string;
+  punch_out_display?: string;
+  is_live_counting?: boolean;
+  todays_working_seconds?: number;
+  todays_working_formatted?: string;
 }
 
-/** GET /attendance/dashboard - any role, daily 12:00 PM IST cycle. */
+/** GET /attendance/dashboard - any role, daily 12:00 AM IST cycle, shift-free. */
 export type DashboardAttendanceStatus =
   | 'NOT_CHECKED_IN'
   | 'ON_DUTY'
@@ -66,6 +91,10 @@ export interface AttendanceDashboard {
   can_punch_out: boolean;
   punch_in_time: string | null;
   punch_out_time: string | null;
+  punch_in_selfie_url?: string | null;
+  punch_out_selfie_url?: string | null;
+  punch_in_location?: AttendanceLocation | null;
+  punch_out_location?: AttendanceLocation | null;
   punch_in_display: string; // "12:30 PM" or "N/A"
   punch_out_display: string; // "06:30 PM" or "N/A"
   is_live_counting: boolean;
@@ -92,7 +121,7 @@ export interface MonthlySummary {
 // HR & ADMIN ATTENDANCE (owner / admin / hr roles)
 // Dates: YYYY-MM-DD, times: 24h HH:MM  (QR location APIs intentionally skipped)
 // ---------------------------------------------------------------------------
-export type PunchMethod = 'QR_SCAN' | 'SELF_BUTTON' | 'HR_MANUAL';
+export type PunchMethod = 'QR_SCAN' | 'SELF_BUTTON' | 'HR_MANUAL' | 'SELFIE_GPS';
 export type AttendanceStatus = 'PRESENT' | 'HALF_DAY' | 'ABSENT' | 'ON_DUTY' | 'OFF_DUTY';
 export type ManualEntryAction = 'FULL_DAY_RECORD' | 'PUNCH_IN' | 'PUNCH_OUT';
 
@@ -128,6 +157,12 @@ export interface HrAttendanceRecord {
   punch_out_time?: string | null;
   punch_in_method?: string | null;
   punch_out_method?: string | null;
+  punch_in_selfie_url?: string | null;
+  punch_out_selfie_url?: string | null;
+  punch_in_location?: AttendanceLocation | null;
+  punch_out_location?: AttendanceLocation | null;
+  punch_in_google_maps_url?: string | null;
+  punch_out_google_maps_url?: string | null;
   status: string;
   is_late?: boolean;
   late_minutes?: number;
@@ -247,8 +282,37 @@ function getBrowserDeviceMeta(): string {
   return 'Web Browser';
 }
 
+export interface SelfiePunchGps {
+  latitude: number;
+  longitude: number;
+  accuracy?: number | null;
+}
+
 export const attendanceService = {
-  // Step 1: Punch In (POST /attendance/punch-in)
+  // POST /attendance/selfie/punch-in | /attendance/selfie/punch-out  (multipart/form-data)
+  // Selfie goes to Cloudinary (JPG/PNG/WEBP, <= 2 MB). The shared axios client defaults to JSON,
+  // so Content-Type is overridden here; the browser adds the multipart boundary itself.
+  selfiePunch: async (
+    mode: 'punch-in' | 'punch-out',
+    selfie: Blob,
+    gps: SelfiePunchGps,
+    address?: string,
+  ): Promise<AttendanceRecord> => {
+    const form = new FormData();
+    form.append('selfie', selfie, `${mode}-${Date.now()}.jpg`);
+    form.append('latitude', String(gps.latitude));
+    form.append('longitude', String(gps.longitude));
+    if (gps.accuracy != null) form.append('accuracy_meters', String(Math.round(gps.accuracy)));
+    if (address) form.append('location_address', address);
+    form.append('device_meta', getBrowserDeviceMeta().slice(0, 120));
+    const res = await api.post<AttendanceRecord>(`/attendance/selfie/${mode}`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
+    });
+    return res.data;
+  },
+
+  // JSON fallback Punch In (POST /attendance/punch-in)
   punchIn: async (payload?: PunchInPayload): Promise<AttendanceRecord> => {
     const body: PunchInPayload = {
       method: payload?.method || 'SELF_BUTTON',
@@ -259,7 +323,7 @@ export const attendanceService = {
     return res.data;
   },
 
-  // Any-role dashboard: 12 PM IST cycle, "N/A" punch times, live working hours (GET /attendance/dashboard)
+  // Any-role dashboard: 12 AM IST cycle, "N/A" punch times, selfies, GPS, live working hours (GET /attendance/dashboard)
   getDashboard: async (): Promise<AttendanceDashboard> => {
     const res = await api.get<AttendanceDashboard>('/attendance/dashboard');
     return res.data;
@@ -271,7 +335,7 @@ export const attendanceService = {
     return res.data;
   },
 
-  // Step 3: Punch Out (POST /attendance/punch-out)
+  // JSON fallback Punch Out (POST /attendance/punch-out)
   punchOut: async (payload?: PunchOutPayload): Promise<AttendanceRecord> => {
     const body: PunchOutPayload = {
       method: payload?.method || 'SELF_BUTTON',
@@ -291,9 +355,9 @@ export const attendanceService = {
   },
 
   // Step 5: Monthly Attendance Summary (GET /attendance/my-summary)
-  getMySummary: async (month: number, year: number): Promise<MonthlySummary> => {
+  getMySummary: async (month?: number, year?: number): Promise<MonthlySummary> => {
     const res = await api.get<MonthlySummary>('/attendance/my-summary', {
-      params: { month, year },
+      params: month && year ? { month, year } : undefined,
     });
     return res.data;
   },

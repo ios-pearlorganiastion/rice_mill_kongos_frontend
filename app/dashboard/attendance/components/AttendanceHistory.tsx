@@ -18,6 +18,7 @@ import {
   getAttendanceStatusConfig,
 } from '../attendanceUtils';
 import type { AttendanceRecord } from '../../../../services/attendanceService';
+import { MapLink, SelfieThumb, resolveMapUrl } from '../../../components/AttendanceProof';
 
 interface AttendanceHistoryProps {
   history: AttendanceRecord[];
@@ -120,6 +121,9 @@ export default function AttendanceHistory({
                   <th className="py-3.5 px-4">Net Duty</th>
                   <th className="py-3.5 px-4">Late</th>
                   <th className="py-3.5 px-4">Overtime</th>
+                  <th className="py-3.5 px-4">Selfie In</th>
+                  <th className="py-3.5 px-4">Selfie Out</th>
+                  <th className="py-3.5 px-4">Location</th>
                   <th className="py-3.5 px-4">Method</th>
                   <th className="py-3.5 px-6 text-right">Status</th>
                 </tr>
@@ -193,9 +197,23 @@ export default function AttendanceHistory({
                         )}
                       </td>
 
+                      {/* Selfie proofs + GPS map links (Cloudinary / Google Maps) */}
+                      <td className="py-4 px-4">
+                        <SelfieThumb url={record.punch_in_selfie_url} label="Entry" />
+                      </td>
+                      <td className="py-4 px-4">
+                        <SelfieThumb url={record.punch_out_selfie_url} label="Exit" />
+                      </td>
+                      <td className="py-4 px-4 whitespace-nowrap">
+                        <div className="flex flex-col gap-0.5">
+                          <MapLink url={resolveMapUrl(record, 'in')} label="Entry map" />
+                          {resolveMapUrl(record, 'out') && <MapLink url={resolveMapUrl(record, 'out')} label="Exit map" />}
+                        </div>
+                      </td>
+
                       {/* Punch Method */}
                       <td className="py-4 px-4 text-slate-500 dark:text-slate-400 whitespace-nowrap text-[11px]">
-                        {record.punch_in_method || 'SELF_BUTTON'}
+                        {record.punch_in_method || '—'}
                       </td>
 
                       {/* Status Badge */}

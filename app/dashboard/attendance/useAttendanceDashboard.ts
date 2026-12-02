@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import attendanceService, { type AttendanceDashboard } from '../../../services/attendanceService';
+import type { GpsFix } from '../../../lib/attendanceCapture';
 import { extractErrorMessage } from './attendanceUtils';
 
 export function formatHMS(totalSeconds: number): string {
@@ -11,12 +12,13 @@ export function formatHMS(totalSeconds: number): string {
 }
 
 /**
- * Any-role attendance card state (daily 12:00 PM IST cycle).
- *  - GET /attendance/dashboard   -> status, "N/A" punch times, working seconds
- *  - POST /attendance/punch-in   -> then re-fetch dashboard
- *  - POST /attendance/punch-out  -> then re-fetch dashboard
+ * Any-role attendance card state (daily 12:00 AM IST cycle, shift-free).
+ *  - GET /attendance/dashboard           -> status, "N/A" punch times, selfies, GPS, working seconds
+ *  - POST /attendance/selfie/punch-in    -> multipart selfie + GPS (Cloudinary), then re-fetch
+ *  - POST /attendance/selfie/punch-out   -> multipart exit selfie + GPS, then re-fetch
+ *  - POST /attendance/punch-in | punch-out -> JSON fallback (SELF_BUTTON)
  * The working-hours timer ticks locally (no polling) and the card re-fetches
- * automatically when the 12:00 PM IST cycle boundary (cycle_end) is crossed.
+ * automatically when the 12:00 AM IST cycle boundary (cycle_end) is crossed.
  */
 export function useAttendanceDashboard(onChanged?: () => void) {
   const [data, setData] = useState<AttendanceDashboard | null>(null);
@@ -79,7 +81,7 @@ export function useAttendanceDashboard(onChanged?: () => void) {
     return () => window.clearInterval(timer);
   }, [data?.is_live_counting, data?.cycle_end]);
 
-  // 12:00 PM IST cutoff -> fetch the fresh day automatically.
+  // 12:00 AM IST cutoff -> fetch the fresh day automatically.
   useEffect(() => {
     if (!data?.cycle_end) return;
     const ms = new Date(data.cycle_end).getTime() - Date.now();
@@ -114,6 +116,34 @@ export function useAttendanceDashboard(onChanged?: () => void) {
     [load],
   );
 
+  // Selfie + live GPS punch (multipart). Throws nothing: returns true on success, error is exposed via actionError.
+  const selfiePunch = useCallback(
+    async (kind: 'in' | 'out', selfie: Blob, gps: GpsFix): Promise<boolean> => {
+      const setBusy = kind === 'in' ? setPunchInLoading : setPunchOutLoading;
+      setBusy(true);
+      setActionError(null);
+      setActionSuccess(null);
+      try {
+        await attendanceService.selfiePunch(kind === 'in' ? 'punch-in' : 'punch-out', selfie, gps);
+        if (!mounted.current) return true;
+        setActionSuccess(
+          kind === 'in' ? 'Punched in with selfie & GPS. Your duty session is now active.' : 'Punched out with selfie & GPS. Today\u2019s working hours are saved.',
+        );
+        await load(true);
+        onChangedRef.current?.();
+        return true;
+      } catch (err) {
+        if (!mounted.current) return false;
+        setActionError(extractErrorMessage(err));
+        void load(true);
+        return false;
+      } finally {
+        if (mounted.current) setBusy(false);
+      }
+    },
+    [load],
+  );
+
   const liveSeconds = data
     ? data.todays_working_seconds +
       (data.is_live_counting ? Math.max(0, Math.floor((now - fetchedAt.current) / 1000)) : 0)
@@ -128,6 +158,7 @@ export function useAttendanceDashboard(onChanged?: () => void) {
     punchOutLoading,
     actionError,
     actionSuccess,
+    selfiePunch,
     punchIn: () => punch('in'),
     punchOut: () => punch('out'),
     clearActionError: () => setActionError(null),
