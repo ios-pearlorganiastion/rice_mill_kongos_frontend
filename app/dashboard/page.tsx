@@ -6,6 +6,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { normalizeUserRole } from '../../services/authService';
 import GateGuardDashboard from '../components/GateGuardDashboard';
+import SupervisorDashboardCards from '../components/SupervisorDashboardCards';
 import AttendanceDashboardCard from './attendance/components/AttendanceDashboardCard';
 import {
   Truck,
@@ -492,6 +493,8 @@ function RoleDashboard() {
       { href: '/dashboard/supervisor', title: 'Step 3 · Mandi update', desc: 'Record mandi name against the token', icon: CheckCircle2 },
     ];
     return (
+      <div className="space-y-6">
+      <SupervisorDashboardCards />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {steps.map(({ href, title, desc, icon: Icon }) => (
           <Link
@@ -511,6 +514,7 @@ function RoleDashboard() {
             <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5" />
           </Link>
         ))}
+      </div>
       </div>
     );
   }
@@ -1165,7 +1169,7 @@ function RoleDashboard() {
 export default function DashboardPage() {
   return (
     <div className="space-y-6">
-      {/* Daily 12:00 PM IST attendance card - available to every logged-in role */}
+      {/* Daily 12:00 AM IST attendance card - available to every logged-in role */}
       <AttendanceDashboardCard />
       <RoleDashboard />
     </div>

@@ -32,6 +32,7 @@ import {
   type Shift,
 } from '../../services/attendanceService';
 import { staffService, type StaffListItem } from '../../services/staffService';
+import { MapLink, SelfieThumb, resolveMapUrl } from './AttendanceProof';
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -723,7 +724,7 @@ function RecordsTab({
         </select>
         <select value={method} onChange={(e) => { setMethod(e.target.value as PunchMethod | ''); setPage(0); }} className={sel}>
           <option value="">All Methods</option>
-          {['QR_SCAN', 'SELF_BUTTON', 'HR_MANUAL'].map((s) => <option key={s} value={s}>{s}</option>)}
+          {['SELFIE_GPS', 'SELF_BUTTON', 'QR_SCAN', 'HR_MANUAL'].map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
         <div className="relative flex-1 min-w-[180px]">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -743,17 +744,17 @@ function RecordsTab({
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-semibold">
-              {['Employee', 'Role', 'Punch In', 'Punch Out', 'Method', 'Status', 'Late?', 'Net Hours', ''].map((h) => (
+              {['Employee', 'Role', 'Punch In', 'Punch Out', 'Method', 'Selfie In', 'Selfie Out', 'GPS', 'Status', 'Late?', 'Net Hours', ''].map((h) => (
                 <th key={h} className="p-3 whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
             {loading && records.length === 0 && (
-              <tr><td colSpan={9} className="p-8 text-center text-slate-400"><Loader2 className="w-4 h-4 animate-spin inline" /></td></tr>
+              <tr><td colSpan={12} className="p-8 text-center text-slate-400"><Loader2 className="w-4 h-4 animate-spin inline" /></td></tr>
             )}
             {!loading && records.length === 0 && !error && (
-              <tr><td colSpan={9} className="p-8 text-center text-slate-400">No attendance records found for these filters.</td></tr>
+              <tr><td colSpan={12} className="p-8 text-center text-slate-400">No attendance records found for these filters.</td></tr>
             )}
             {records.map((r) => (
               <tr key={r.id} className="hover:bg-violet-50/30 dark:hover:bg-slate-800/40">
@@ -762,6 +763,14 @@ function RecordsTab({
                 <td className="p-3 font-mono whitespace-nowrap">{fmtTime(r.punch_in_time)}</td>
                 <td className="p-3 font-mono whitespace-nowrap">{fmtTime(r.punch_out_time)}</td>
                 <td className="p-3 whitespace-nowrap text-[11px]">{r.punch_in_method || '—'}</td>
+                <td className="p-3"><SelfieThumb url={r.punch_in_selfie_url} label={`${r.user_name} · entry`} /></td>
+                <td className="p-3"><SelfieThumb url={r.punch_out_selfie_url} label={`${r.user_name} · exit`} /></td>
+                <td className="p-3 whitespace-nowrap">
+                  <div className="flex flex-col gap-0.5">
+                    <MapLink url={resolveMapUrl(r, 'in')} label="Entry" />
+                    {resolveMapUrl(r, 'out') && <MapLink url={resolveMapUrl(r, 'out')} label="Exit" />}
+                  </div>
+                </td>
                 <td className="p-3"><StatusBadge status={r.status} /></td>
                 <td className="p-3 whitespace-nowrap">
                   {r.is_late ? <span className="text-amber-600 dark:text-amber-400 font-semibold">{r.late_minutes ?? 0} min</span> : <span className="text-slate-400">No</span>}

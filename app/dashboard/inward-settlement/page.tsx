@@ -20,6 +20,7 @@ import {
   Wheat,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import InwardTokenSelect from '../../components/InwardTokenSelect';
 import { normalizeUserRole } from '../../../services/authService';
 import {
   inwardSettlementService,
@@ -1155,12 +1156,16 @@ export default function InwardSettlementPage() {
       {active.needsToken && (
         <form onSubmit={applyToken} className={`${cardClass} flex flex-col gap-3 sm:flex-row sm:items-end`}>
           <div className="flex-1">
-            <Field label="Inward token">
-              <input
-                className={`${inputClass} font-mono uppercase`}
-                placeholder="INW-GOVT-001"
+            <Field label={active.id === 'unloading' ? 'Gate token (pending godown unloading)' : 'Gate token'}>
+              <InwardTokenSelect
+                key={active.id === 'unloading' ? 'godown' : 'all'}
+                source={active.id === 'unloading' ? 'godown' : 'all'}
                 value={tokenInput}
-                onChange={(e) => setTokenInput(e.target.value)}
+                placeholder="Search & select token, vehicle…"
+                onChange={(gateToken) => {
+                  setTokenInput(gateToken);
+                  setToken(gateToken.trim()); // selecting a token loads it immediately
+                }}
               />
             </Field>
           </div>

@@ -117,7 +117,7 @@ export default function AttendancePage() {
         </div>
       </div>
 
-      {/* 1. Any-role daily 12:00 PM IST cycle card (GET /attendance/dashboard + punch in/out) */}
+      {/* 1. Any-role daily 12:00 AM IST cycle card (GET /attendance/dashboard + punch in/out) */}
       <AttendanceDashboardCard
         onChanged={() => {
           void refreshSummary();

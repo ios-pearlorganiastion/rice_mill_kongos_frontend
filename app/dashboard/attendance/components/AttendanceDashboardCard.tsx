@@ -2,13 +2,15 @@
 
 import React, { useState } from 'react';
 import { LogIn, LogOut, RefreshCw, AlertCircle, CheckCircle2, X, Timer } from 'lucide-react';
+import SelfieCaptureModal from '../../../components/SelfieCaptureModal';
+import { MapLink, SelfieThumb, resolveMapUrl } from '../../../components/AttendanceProof';
 import { getAttendanceStatusConfig } from '../attendanceUtils';
 import { useAttendanceDashboard } from '../useAttendanceDashboard';
 
 /**
- * Any-role attendance widget - daily 12:00 PM IST cycle.
+ * Any-role attendance widget - daily 12:00 AM IST cycle, shift-free, selfie + live GPS.
  * Shows "N/A" until punch in / punch out happen, counts working hours live,
- * and auto-resets after 12:00 PM IST (forgotten sessions show as INCOMPLETE).
+ * and auto-resets at 12:00 AM IST (forgotten sessions show as INCOMPLETE).
  */
 export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () => void }) {
   const {
@@ -20,13 +22,14 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
     punchOutLoading,
     actionError,
     actionSuccess,
+    selfiePunch,
     punchIn,
     punchOut,
     clearActionError,
     clearActionSuccess,
     refresh,
   } = useAttendanceDashboard(onChanged);
-  const [confirmOut, setConfirmOut] = useState(false);
+  const [capture, setCapture] = useState<'in' | 'out' | null>(null);
 
   const cfg = getAttendanceStatusConfig(data?.status);
   const StatusIcon = cfg.icon;
@@ -44,17 +47,17 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
           </button>
         </div>
       )}
-      {(actionError || error) && (
+      {((actionError && !capture) || error) && (
         <div className="flex items-center justify-between border-b border-rose-100 bg-rose-50 px-5 py-3 text-xs font-medium text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
           <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" /> {actionError || error}
+            <AlertCircle className="h-4 w-4 shrink-0" /> {(!capture && actionError) || error}
           </span>
           <button
             type="button"
-            onClick={actionError ? clearActionError : () => void refresh()}
+            onClick={actionError && !capture ? clearActionError : () => void refresh()}
             className="rounded px-2 py-1 font-semibold hover:bg-rose-100 dark:hover:bg-rose-900/40"
           >
-            {actionError ? <X className="h-3.5 w-3.5" /> : 'Retry'}
+            {actionError && !capture ? <X className="h-3.5 w-3.5" /> : 'Retry'}
           </button>
         </div>
       )}
@@ -66,7 +69,7 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
               <StatusIcon className="h-3.5 w-3.5" />
               {loading && !data ? 'Loading…' : cfg.label}
             </span>
-            <span className="text-[11px] text-slate-400">Day resets daily at 12:00 PM IST</span>
+            <span className="text-[11px] text-slate-400">Day resets daily at 12:00 AM IST</span>
           </div>
 
           <div className="grid grid-cols-3 gap-5">
@@ -85,6 +88,27 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
               <p className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-white">{data ? liveText : '00h 00m 00s'}</p>
             </div>
           </div>
+
+          {(data?.punch_in_selfie_url || data?.punch_out_selfie_url || data?.punch_in_location || data?.punch_out_location) && (
+            <div className="grid grid-cols-2 gap-5 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <SelfieThumb url={data?.punch_in_selfie_url} label="Entry" />
+                <div className="text-[11px] leading-tight">
+                  <p className="font-semibold text-slate-500">Entry proof</p>
+                  <MapLink url={data ? resolveMapUrl(data, 'in') : null} />
+                  {data?.punch_in_location?.address && <p className="mt-0.5 max-w-[160px] truncate text-slate-400">{data.punch_in_location.address}</p>}
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <SelfieThumb url={data?.punch_out_selfie_url} label="Exit" />
+                <div className="text-[11px] leading-tight">
+                  <p className="font-semibold text-slate-500">Exit proof</p>
+                  <MapLink url={data ? resolveMapUrl(data, 'out') : null} />
+                  {data?.punch_out_location?.address && <p className="mt-0.5 max-w-[160px] truncate text-slate-400">{data.punch_out_location.address}</p>}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -100,7 +124,7 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
           {data?.can_punch_in && (
             <button
               type="button"
-              onClick={() => void punchIn()}
+              onClick={() => { clearActionError(); setCapture('in'); }}
               disabled={busy}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
@@ -111,7 +135,7 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
           {data?.can_punch_out && (
             <button
               type="button"
-              onClick={() => setConfirmOut(true)}
+              onClick={() => { clearActionError(); setCapture('out'); }}
               disabled={busy}
               className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
             >
@@ -122,30 +146,22 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
         </div>
       </div>
 
-      {confirmOut && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" onClick={() => setConfirmOut(false)}>
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">Punch out now?</h3>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              Your working hours so far ({liveText}) will be saved and the timer will stop.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmOut(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200">
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmOut(false);
-                  void punchOut();
-                }}
-                className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
-              >
-                Yes, punch out
-              </button>
-            </div>
-          </div>
-        </div>
+      {capture && (
+        <SelfieCaptureModal
+          mode={capture}
+          busy={capture === 'in' ? punchInLoading : punchOutLoading}
+          error={actionError}
+          note={capture === 'out' ? `Your working hours so far (${liveText}) will be saved and the timer will stop.` : undefined}
+          onClose={() => setCapture(null)}
+          onSubmit={async (selfie, gps) => {
+            const ok = await selfiePunch(capture, selfie, gps);
+            if (ok) setCapture(null);
+          }}
+          onFallback={async () => {
+            const ok = capture === 'in' ? await punchIn() : await punchOut();
+            if (ok) setCapture(null);
+          }}
+        />
       )}
     </div>
   );
