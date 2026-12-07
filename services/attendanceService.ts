@@ -203,6 +203,25 @@ export interface Shift {
 
 export type ShiftCreatePayload = Omit<Shift, 'id' | 'is_active'>;
 
+/** PATCH /attendance/hr/shifts/{id} - every field optional */
+export type ShiftUpdatePayload = Partial<Omit<Shift, 'id' | 'code'>>;
+
+/** GET /attendance/hr/shift-assignments row (extra display fields are optional) */
+export interface ShiftAssignment {
+  id: number;
+  user_id: number;
+  user_name?: string | null;
+  user_role?: string | null;
+  shift_id: number;
+  shift_name?: string | null;
+  shift_code?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  effective_from: string;
+  effective_to: string | null;
+  is_active?: boolean;
+}
+
 export interface ShiftAssignmentPayload {
   user_id: number;
   shift_id: number;
@@ -399,6 +418,27 @@ export const attendanceService = {
   createShift: async (payload: ShiftCreatePayload): Promise<Shift> => {
     const res = await api.post<Shift>('/attendance/hr/shifts', payload);
     return res.data;
+  },
+
+  // PATCH /attendance/hr/shifts/{id}  (HR / Admin / Owner edit timings, grace, break, min hours)
+  updateShift: async (id: number, payload: ShiftUpdatePayload): Promise<Shift> => {
+    const res = await api.patch<Shift>(`/attendance/hr/shifts/${id}`, payload);
+    return res.data;
+  },
+
+  // GET /attendance/hr/shift-assignments?user_id=
+  getShiftAssignments: async (params: { user_id?: number } = {}): Promise<ShiftAssignment[]> => {
+    const res = await api.get<ShiftAssignment[] | { items: ShiftAssignment[] }>(
+      '/attendance/hr/shift-assignments',
+      { params },
+    );
+    return Array.isArray(res.data) ? res.data : res.data?.items ?? [];
+  },
+
+  // DELETE /attendance/hr/shift-assignments/{id}  (employee reverts to Shift-Free)
+  deleteShiftAssignment: async (id: number): Promise<{ message?: string }> => {
+    const res = await api.delete<{ message?: string } | undefined>(`/attendance/hr/shift-assignments/${id}`);
+    return res.data ?? {};
   },
 
   // 6. POST /attendance/hr/shift-assignments  (effective_to: null = permanent)

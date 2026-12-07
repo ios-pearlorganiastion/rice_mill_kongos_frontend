@@ -10,11 +10,13 @@ import {
   FileSpreadsheet,
   Loader2,
   Moon,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
   UserCheck,
   UserCog,
+  Trash2,
   UserX,
   Users,
   X,
@@ -30,9 +32,11 @@ import {
   type MonthlyStatement,
   type PunchMethod,
   type Shift,
+  type ShiftAssignment,
 } from '../../services/attendanceService';
 import { staffService, type StaffListItem } from '../../services/staffService';
 import { MapLink, SelfieThumb, resolveMapUrl } from './AttendanceProof';
+import { ConfirmDialog } from './hr/HrUi';
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -906,6 +910,102 @@ function ShiftModal({ onClose, onDone }: { onClose: () => void; onDone: (msg: st
   );
 }
 
+/* ----------------------------- Edit shift modal ----------------------------- */
+
+const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : '');
+
+function shiftLength(start: string, end: string): string {
+  if (!start || !end) return '';
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  const mins = (eh * 60 + em - (sh * 60 + sm) + 1440) % 1440;
+  return `${Math.floor(mins / 60)}h${mins % 60 ? ` ${mins % 60}m` : ''}`;
+}
+
+function EditShiftModal({ shift, onClose, onDone }: { shift: Shift; onClose: () => void; onDone: (msg: string) => void }) {
+  const [f, setF] = useState({
+    name: shift.name,
+    start_time: hhmm(shift.start_time),
+    end_time: hhmm(shift.end_time),
+    grace_period_minutes: shift.grace_period_minutes,
+    break_duration_minutes: shift.break_duration_minutes,
+    full_day_minimum_minutes: shift.full_day_minimum_minutes,
+    half_day_minimum_minutes: shift.half_day_minimum_minutes,
+    is_active: shift.is_active,
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  // A shift whose end is earlier than its start crosses midnight (e.g. 22:00 - 06:00)
+  const overnight = !!f.start_time && !!f.end_time && f.end_time < f.start_time;
+
+  const num = (k: 'grace_period_minutes' | 'break_duration_minutes' | 'full_day_minimum_minutes' | 'half_day_minimum_minutes') => (
+    <input
+      type="number" min={0} required value={f[k]}
+      onChange={(e) => setF({ ...f, [k]: e.target.value === '' ? 0 : Number(e.target.value) })}
+      className={inputCls}
+    />
+  );
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!f.name.trim()) return setError('Shift name is required.');
+    if (f.start_time === f.end_time) return setError('Start time and end time cannot be the same.');
+    if (f.half_day_minimum_minutes > f.full_day_minimum_minutes) return setError('Half-day minimum cannot exceed full-day minimum.');
+    setSaving(true);
+    setError('');
+    try {
+      await attendanceService.updateShift(shift.id, { ...f, name: f.name.trim(), is_overnight: overnight });
+      onDone(`Shift "${f.name.trim()}" updated successfully.`);
+    } catch (err) {
+      setError(extractAttendanceError(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title="Edit Shift" subtitle={`${shift.code} · changes apply to new punches`} onClose={onClose} wide>
+      <form onSubmit={submit} className="space-y-4">
+        <div>
+          <label className={labelCls}>Shift Name *</label>
+          <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={inputCls} required />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelCls}>Start Time *</label>
+            <input type="time" value={f.start_time} onChange={(e) => setF({ ...f, start_time: e.target.value })} className={inputCls} required />
+          </div>
+          <div>
+            <label className={labelCls}>End Time *</label>
+            <input type="time" value={f.end_time} onChange={(e) => setF({ ...f, end_time: e.target.value })} className={inputCls} required />
+          </div>
+        </div>
+        <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
+          <Clock className="w-3.5 h-3.5" /> Length: <b>{shiftLength(f.start_time, f.end_time) || '—'}</b>
+          {overnight && <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-300 font-semibold"><Moon className="w-3 h-3" /> Overnight (crosses midnight)</span>}
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className={labelCls}>Grace Period (min)</label>{num('grace_period_minutes')}</div>
+          <div><label className={labelCls}>Break Duration (min)</label>{num('break_duration_minutes')}</div>
+          <div><label className={labelCls}>Full Day Minimum (min)</label>{num('full_day_minimum_minutes')}</div>
+          <div><label className={labelCls}>Half Day Minimum (min)</label>{num('half_day_minimum_minutes')}</div>
+        </div>
+        <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+          <input type="checkbox" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} /> Shift is active
+        </label>
+        <ErrorBox text={error} />
+        <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">Cancel</button>
+          <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold disabled:opacity-50 cursor-pointer flex items-center gap-2">
+            {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Save Changes
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 function ShiftsTab({
   shifts, loading, error, reload, onToast,
 }: {
@@ -914,6 +1014,42 @@ function ShiftsTab({
 }) {
   const [createOpen, setCreateOpen] = useState(false);
   const [assignShiftId, setAssignShiftId] = useState<number | null | undefined>(undefined);
+  const [editShift, setEditShift] = useState<Shift | null>(null);
+  const [assignments, setAssignments] = useState<ShiftAssignment[]>([]);
+  const [assignError, setAssignError] = useState('');
+  const [removeTarget, setRemoveTarget] = useState<ShiftAssignment | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState('');
+
+  const loadAssignments = useCallback(async () => {
+    setAssignError('');
+    try {
+      setAssignments(await attendanceService.getShiftAssignments());
+    } catch (err) {
+      setAssignError(extractAttendanceError(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadAssignments();
+  }, [loadAssignments]);
+
+  const confirmUnassign = async () => {
+    if (!removeTarget || removing) return;
+    setRemoving(true);
+    setRemoveError('');
+    try {
+      await attendanceService.deleteShiftAssignment(removeTarget.id);
+      onToast('success', `${removeTarget.user_name || 'Employee'} is now Shift-Free.`);
+      setRemoveTarget(null);
+      await loadAssignments();
+    } catch (err) {
+      setRemoveError(extractAttendanceError(err));
+    } finally {
+      setRemoving(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -958,16 +1094,77 @@ function ShiftsTab({
                 <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Full day ≥ {fmtMinutes(s.full_day_minimum_minutes)}</span>
                 <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Half day ≥ {fmtMinutes(s.half_day_minimum_minutes)}</span>
               </div>
-              {s.is_active && (
-                <button type="button" onClick={() => setAssignShiftId(s.id)} className="text-[11px] font-semibold text-teal-600 hover:underline cursor-pointer">
-                  Assign to employee →
+              <div className="flex items-center justify-between pt-1">
+                {s.is_active ? (
+                  <button type="button" onClick={() => setAssignShiftId(s.id)} className="text-[11px] font-semibold text-teal-600 hover:underline cursor-pointer">
+                    Assign to employee →
+                  </button>
+                ) : <span />}
+                <button type="button" onClick={() => setEditShift(s)} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                  <Pencil className="w-3 h-3" /> Edit
                 </button>
-              )}
+              </div>
             </div>
           ))}
           {shifts.length === 0 && !error && <p className="text-xs text-slate-400">No shifts found.</p>}
         </div>
       )}
+
+      {/* Active assignments */}
+      <div className={`${cardCls} p-5 space-y-3`}>
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Shift assignments</h3>
+            <p className="text-[11px] text-slate-400">Employees without an assignment work Shift-Free.</p>
+          </div>
+          <button type="button" onClick={loadAssignments} aria-label="Refresh assignments" className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer">
+            <RefreshCw className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <ErrorBox text={assignError} />
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-semibold">
+                <th className="pb-2 pl-1">Employee</th>
+                <th className="pb-2">Shift</th>
+                <th className="pb-2">Effective</th>
+                <th className="pb-2 pr-1 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 font-medium">
+              {assignments.length === 0 ? (
+                <tr><td colSpan={4} className="py-5 text-center text-slate-400">No active shift assignments.</td></tr>
+              ) : assignments.map((a) => {
+                const sh = shifts.find((x) => x.id === a.shift_id);
+                return (
+                  <tr key={a.id} className="hover:bg-violet-50/30 dark:hover:bg-slate-800/40">
+                    <td className="py-2.5 pl-1">
+                      <div className="font-bold text-slate-900 dark:text-white">{a.user_name || `User #${a.user_id}`}</div>
+                      {a.user_role && <div className="text-[11px] text-slate-400">{a.user_role}</div>}
+                    </td>
+                    <td className="py-2.5">
+                      <div>{a.shift_name || sh?.name || `Shift #${a.shift_id}`}</div>
+                      {sh && <div className="text-[11px] text-slate-400">{fmt12h(sh.start_time)} – {fmt12h(sh.end_time)}</div>}
+                    </td>
+                    <td className="py-2.5 font-mono text-[11px]">{a.effective_from} → {a.effective_to || 'Ongoing'}</td>
+                    <td className="py-2.5 pr-1 text-right">
+                      <button
+                        type="button"
+                        onClick={() => { setRemoveError(''); setRemoveTarget(a); }}
+                        aria-label={`Unassign ${a.user_name || a.user_id}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-[11px] font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" /> Unassign
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {createOpen && (
         <ShiftModal
@@ -975,12 +1172,30 @@ function ShiftsTab({
           onDone={(msg) => { setCreateOpen(false); onToast('success', msg); reload(); }}
         />
       )}
+      {editShift && (
+        <EditShiftModal
+          shift={editShift}
+          onClose={() => setEditShift(null)}
+          onDone={(msg) => { setEditShift(null); onToast('success', msg); reload(); loadAssignments(); }}
+        />
+      )}
       {assignShiftId !== undefined && (
         <AssignShiftModal
           shifts={shifts}
           presetShiftId={assignShiftId ?? undefined}
           onClose={() => setAssignShiftId(undefined)}
-          onDone={(msg) => { setAssignShiftId(undefined); onToast('success', msg); }}
+          onDone={(msg) => { setAssignShiftId(undefined); onToast('success', msg); loadAssignments(); }}
+        />
+      )}
+      {removeTarget && (
+        <ConfirmDialog
+          title="Unassign shift?"
+          message={<><span className="font-bold">{removeTarget.user_name || `User #${removeTarget.user_id}`}</span> will go back to Shift-Free mode.</>}
+          confirmText="Unassign"
+          busy={removing}
+          error={removeError}
+          onCancel={() => setRemoveTarget(null)}
+          onConfirm={confirmUnassign}
         />
       )}
     </div>
