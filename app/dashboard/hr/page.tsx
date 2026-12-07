@@ -28,6 +28,15 @@ const HrStaffManagement = dynamic(() => import('../../components/HrStaffManageme
   ssr: false,
 });
 
+const HrDepartmentsDesignations = dynamic(() => import('../../components/HrDepartmentsDesignations'), {
+  loading: () => (
+    <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-8 h-64 animate-pulse flex items-center justify-center text-slate-400 text-sm font-medium">
+      Loading Departments &amp; Designations...
+    </div>
+  ),
+  ssr: false,
+});
+
 interface LabourGang {
   name: string;
   leader: string;
@@ -231,6 +240,9 @@ export default function HrLabourPage() {
 
       {/* STAFF HIRING & MASTER LIST (live API: /staff/hr/hire-json, /staff/hr/all) */}
       <HrStaffManagement />
+
+      {/* DEPARTMENT & DESIGNATION MASTER (live API: /staff/hr/departments, /staff/hr/designations) */}
+      <HrDepartmentsDesignations />
 
 
     </div>

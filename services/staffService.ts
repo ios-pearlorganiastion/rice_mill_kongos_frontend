@@ -8,7 +8,8 @@ import api from '../lib/axios';
  *  - GET   /staff/supervisor[/{id}]               supervisor list / profile
  *  - PATCH /staff/hr/status/{id}                  activate / deactivate ANY staff (is_active)
  *  - GET   /staff/hr/{id}                         staff details
- *  - PATCH /staff/hr/{id}                         update staff (name, mobile, email, address, password)
+ *  - PATCH /staff/hr/{id}                         update staff (profile, KYC images, bank, dept/desg)
+ *  - PATCH /staff/hr/{id}/mapping                 quick-assign department & designation
  *  - DELETE /staff/hr/{id}                        soft-delete staff
  */
 export const STAFF_ENDPOINTS = {
@@ -18,7 +19,55 @@ export const STAFF_ENDPOINTS = {
   supervisor: (id: number | string) => `/staff/supervisor/${id}`,
   byId: (id: number | string) => `/staff/hr/${id}`,
   status: (id: number | string) => `/staff/hr/status/${id}`,
+  mapping: (id: number | string) => `/staff/hr/${id}/mapping`,
 } as const;
+
+/** Image rules enforced by the backend (magic-byte check, JPG/PNG/WEBP, <= 2 MB). */
+export const KYC_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+export const KYC_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+export function validateImageFile(file: File): string | null {
+  if (!KYC_IMAGE_TYPES.includes(file.type)) return 'Only JPG, PNG or WEBP images are allowed.';
+  if (file.size > KYC_IMAGE_MAX_BYTES) return 'Image must be 2 MB or smaller.';
+  return null;
+}
+
+export function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/** ifsc_code: ^[A-Z]{4}0[A-Z0-9]{6}$ (auto-uppercased); account_number: 6-30 alphanumeric. */
+export const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+export const ACCOUNT_REGEX = /^[A-Za-z0-9]{6,30}$/;
+
+/** Shared KYC + bank + mapping fields (all optional). Images are Base64 data URIs. */
+export interface StaffExtras {
+  profile_pic?: string;
+  aadhar_image?: string;
+  pan_card_image?: string;
+  bank_name?: string;
+  account_number?: string;
+  ifsc_code?: string;
+  department_id?: number | null;
+  designation_id?: number | null;
+}
+
+export interface StaffExtraFields {
+  aadhar_image_url?: string | null;
+  pan_card_image_url?: string | null;
+  bank_name?: string | null;
+  account_number?: string | null;
+  ifsc_code?: string | null;
+  department_id?: number | null;
+  department_name?: string | null;
+  designation_id?: number | null;
+  designation_name?: string | null;
+}
 
 export type HireRole =
   | 'supervisor'
@@ -37,16 +86,16 @@ export const HIRE_ROLES: { value: HireRole; label: string }[] = [
   { value: 'accounts', label: 'Accounts Staff' },
 ];
 
-export interface HireStaffPayload {
+export interface HireStaffPayload extends StaffExtras {
   role: HireRole;
   name: string;
   mobile: string;
   address: string;
   email: string;
-  password: string;
+  password?: string;
 }
 
-export interface HiredStaff {
+export interface HiredStaff extends StaffExtraFields {
   id: number;
   name: string;
   email?: string | null;
@@ -58,7 +107,7 @@ export interface HiredStaff {
   is_active: boolean;
 }
 
-export interface StaffListItem {
+export interface StaffListItem extends StaffExtraFields {
   user_id: number;
   username?: string;
   full_name: string;
@@ -82,6 +131,8 @@ export interface StaffListParams {
   limit?: number;
   role?: string;
   search?: string;
+  department_id?: number;
+  designation_id?: number;
 }
 
 // PATCH /staff/hr/status/{id} -> { user_id, name, username, role, role_display, mobile, email, is_active, detail }
@@ -98,7 +149,7 @@ export interface StatusResponse {
 }
 
 // GET/PATCH /staff/hr/{id} -> note: the detail schema uses `name` (the list uses `full_name`)
-export interface StaffDetail {
+export interface StaffDetail extends StaffExtraFields {
   user_id: number;
   name: string;
   username?: string;
@@ -114,12 +165,17 @@ export interface StaffDetail {
 }
 
 // Partial update: send only the fields that changed. Empty password must NOT be sent.
-export interface UpdateStaffPayload {
+export interface UpdateStaffPayload extends StaffExtras {
   name?: string;
   mobile?: string;
   address?: string;
   email?: string;
   password?: string;
+}
+
+export interface MappingPayload {
+  department_id: number | null;
+  designation_id: number | null;
 }
 
 export function extractStaffError(err: unknown): string {
@@ -144,14 +200,24 @@ export function extractStaffError(err: unknown): string {
 export const staffService = {
   // POST /staff/hr/hire-json -> 201 | 400 ("This mobile number already exists")
   hire: async (payload: HireStaffPayload): Promise<HiredStaff> => {
-    const res = await api.post<HiredStaff>(STAFF_ENDPOINTS.hire, {
+    const body: Record<string, unknown> = {
       role: payload.role,
       name: payload.name.trim(),
       mobile: payload.mobile.trim(),
       address: payload.address.trim(),
       email: payload.email.trim(),
-      password: payload.password,
-    });
+    };
+    if (payload.password) body.password = payload.password;
+    // Optional KYC / bank / mapping: only send what was actually filled in
+    const optional: (keyof StaffExtras)[] = [
+      'profile_pic', 'aadhar_image', 'pan_card_image', 'bank_name', 'account_number',
+      'ifsc_code', 'department_id', 'designation_id',
+    ];
+    for (const k of optional) {
+      const v = payload[k];
+      if (v !== undefined && v !== null && v !== '') body[k] = v;
+    }
+    const res = await api.post<HiredStaff>(STAFF_ENDPOINTS.hire, body);
     return res.data;
   },
 
@@ -163,6 +229,8 @@ export const staffService = {
     };
     if (params.role) query.role = params.role;
     if (params.search?.trim()) query.search = params.search.trim();
+    if (params.department_id) query.department_id = params.department_id;
+    if (params.designation_id) query.designation_id = params.designation_id;
     const res = await api.get<StaffListResponse | StaffListItem[]>(STAFF_ENDPOINTS.all, {
       params: query,
     });
@@ -196,6 +264,12 @@ export const staffService = {
   // PATCH /staff/hr/{id} -> updated staff (partial update)
   update: async (id: number | string, payload: UpdateStaffPayload): Promise<StaffDetail> => {
     const res = await api.patch<StaffDetail>(STAFF_ENDPOINTS.byId(id), payload);
+    return res.data;
+  },
+
+  // PATCH /staff/hr/{id}/mapping -> quick assign department & designation
+  updateMapping: async (id: number | string, payload: MappingPayload): Promise<StaffDetail> => {
+    const res = await api.patch<StaffDetail>(STAFF_ENDPOINTS.mapping(id), payload);
     return res.data;
   },
 
