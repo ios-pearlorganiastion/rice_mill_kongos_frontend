@@ -1,0 +1,48 @@
+import { createHttp, type Row } from './moduleHttp';
+
+/**
+ * Phase 2 - Milling Production  ·  /milling
+ * Allowed roles: supervisor, godown_incharge, admin, owner.
+ */
+export const OUTPUT_TYPES = ['HEAD_RICE', 'BROKEN_RICE', 'HUSK', 'BRAN', 'DUST'] as const;
+export type OutputType = (typeof OUTPUT_TYPES)[number];
+
+/** Defaults taken from the Postman "Complete Milling Batch" example. */
+export const DEFAULT_DISPOSITION: Record<OutputType, string> = {
+  HEAD_RICE: 'STOCK',
+  BROKEN_RICE: 'SALE',
+  HUSK: 'FUEL',
+  BRAN: 'OIL_EXTRACTION',
+  DUST: 'DISPOSAL',
+};
+export const DISPOSITIONS = ['STOCK', 'SALE', 'FUEL', 'OIL_EXTRACTION', 'DISPOSAL'] as const;
+
+export interface Machine {
+  id: number;
+  name: string;
+  code?: string | null;
+  capacity_tph?: number | string | null;
+  [key: string]: unknown;
+}
+
+export interface MillingBatch {
+  id: number;
+  status?: string | null;
+  [key: string]: unknown;
+}
+
+const http = createHttp('Milling Production', 'supervisor, godown_incharge, admin, owner');
+
+export const millingService = {
+  listMachines: () => http.list<Machine>('/milling/machines'),
+  createMachine: (b: Record<string, unknown>) => http.post<Machine>('/milling/machines', b),
+
+  listBatches: (p: { machine_id?: number | string; shift_id?: number | string; status?: string } = {}) =>
+    http.list<MillingBatch>('/milling/batches', p),
+  /** Auto-issues paddy FIFO and returns the allocated inputs[]. */
+  startBatch: (b: Record<string, unknown>) => http.post<Row>('/milling/batches', b),
+  completeBatch: (id: number | string, b: Record<string, unknown>) =>
+    http.post<Row>(`/milling/batches/${id}/complete`, b),
+};
+
+export default millingService;
