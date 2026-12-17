@@ -40,3 +40,4 @@ services.zip
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+services.zip
