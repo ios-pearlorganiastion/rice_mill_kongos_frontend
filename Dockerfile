@@ -13,7 +13,7 @@ COPY . .
 # NEXT_PUBLIC_* values are written into the browser code at build time; the
 # running container cannot change them. Use the same backend as lib/axios.ts
 # unless a different API URL is explicitly provided at build time.
-ARG NEXT_PUBLIC_API_BASE_URL=https://rice-mill-kongos-backend.onrender.com
+ARG NEXT_PUBLIC_API_BASE_URL=http://189.72.178.35:8002
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 RUN npm run build
 
