@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { MapPin, X, Camera } from 'lucide-react';
 import { buildMapsUrl } from '../../lib/attendanceCapture';
 import type { AttendanceLocation } from '../../services/attendanceService';
+import { ModalPortal } from './ModalPortal';
 
 interface ProofSource {
   punch_in_location?: AttendanceLocation | null;
@@ -44,21 +45,23 @@ export function SelfieThumb({ url, label }: { url?: string | null; label: string
         </span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/80 p-4" onClick={() => setOpen(false)}>
-          <div className="relative max-h-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close"
-              className="absolute -right-2 -top-2 rounded-full bg-white p-1.5 text-slate-700 shadow cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt={`${label} selfie`} className="max-h-[85vh] rounded-2xl bg-white object-contain" />
-            <p className="mt-2 text-center text-xs font-semibold text-white">{label} selfie</p>
+        <ModalPortal onClose={() => setOpen(false)}>
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/80 p-4" onClick={() => setOpen(false)}>
+            <div className="relative max-h-full max-w-md" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close"
+                className="absolute -right-2 -top-2 rounded-full bg-white p-1.5 text-slate-700 shadow cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={url} alt={`${label} selfie`} className="max-h-[85vh] rounded-2xl bg-white object-contain" />
+              <p className="mt-2 text-center text-xs font-semibold text-white">{label} selfie</p>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </>
   );

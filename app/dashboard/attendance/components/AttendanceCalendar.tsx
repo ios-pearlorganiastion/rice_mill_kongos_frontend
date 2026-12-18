@@ -19,6 +19,7 @@ import {
   getAttendanceStatusConfig,
 } from '../attendanceUtils';
 import { MapLink, SelfieThumb, resolveMapUrl } from '../../../components/AttendanceProof';
+import { ModalPortal } from '../../../components/ModalPortal';
 
 interface AttendanceCalendarProps {
   selectedMonth: number; // 1-12
@@ -324,12 +325,13 @@ export default function AttendanceCalendar({
 
       {/* Day Detail Modal */}
       {selectedDayRecord && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setSelectedDayRecord(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-        >
+        <ModalPortal onClose={() => setSelectedDayRecord(null)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setSelectedDayRecord(null)}
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-[#111726] space-y-4"
@@ -418,7 +420,8 @@ export default function AttendanceCalendar({
               );
             })()}
           </div>
-        </div>
+          </div>
+        </ModalPortal>
       )}
     </div>
   );

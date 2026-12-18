@@ -16,6 +16,7 @@ import {
 } from '../../../services/weighbridgeService';
 import { extractErrorMessage, formatDateTime, formatKg } from '../../../lib/inward';
 import InwardStatusBadge from '../../components/InwardStatusBadge';
+import { ModalPortal } from '../../components/ModalPortal';
 
 const QUANTITY_UNITS = ['Quintals', 'Metric Tons', 'Bags'];
 const MATERIAL_SUGGESTIONS = ['Basmati 1121 Paddy', 'Sugandha Paddy', 'PR-126 Paddy', 'Sharbati Paddy'];
@@ -711,11 +712,12 @@ export default function WeighbridgePage() {
 
       {/* Details modal */}
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 print:hidden" onClick={() => setSelected(null)}>
-          <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <ModalPortal onClose={() => setSelected(null)}>
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/60 p-4 print:hidden" onClick={() => setSelected(null)}>
+            <div
+              className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-mono text-sm font-bold text-slate-900 dark:text-white">{selected.gate_token}</h3>
@@ -798,8 +800,9 @@ export default function WeighbridgePage() {
                 </button>
               </div>
             )}
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Print-only slip for the View modal (uses row.slip from the list API) */}
@@ -810,8 +813,9 @@ export default function WeighbridgePage() {
 
       {/* Delete confirmation */}
       {deleting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 print:hidden" onClick={() => !isDeleting && setDeleting(null)}>
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+        <ModalPortal onClose={isDeleting ? undefined : () => setDeleting(null)}>
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/60 p-4 print:hidden" onClick={() => !isDeleting && setDeleting(null)}>
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-base font-bold text-slate-900 dark:text-white">Delete truck registration?</h3>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
               Are you sure you want to delete this truck registration?{' '}
@@ -841,8 +845,9 @@ export default function WeighbridgePage() {
                 {isDeleting ? 'Deleting…' : 'Yes, delete'}
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       <style jsx global>{`
@@ -1014,12 +1019,13 @@ function EditInwardModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 print:hidden" onClick={() => !saving && onClose()}>
-      <form
-        onSubmit={handleSave}
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <ModalPortal onClose={saving ? undefined : onClose}>
+      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/60 p-4 print:hidden" onClick={() => !saving && onClose()}>
+        <form
+          onSubmit={handleSave}
+          className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900"
+          onClick={(e) => e.stopPropagation()}
+        >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white">Edit inward record</h3>
@@ -1105,7 +1111,8 @@ function EditInwardModal({
             {saving ? 'Saving…' : 'Save changes'}
           </button>
         </div>
-      </form>
-    </div>
+        </form>
+      </div>
+    </ModalPortal>
   );
 }

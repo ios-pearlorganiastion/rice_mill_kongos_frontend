@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import InwardTokenSelect from '../../components/InwardTokenSelect';
+import { ModalPortal } from '../../components/ModalPortal';
 import { getStoredRole, subscribeToStorage } from '../../../services/authService';
 import {
   inwardSettlementService,
@@ -295,20 +296,22 @@ function LaborRatesTab() {
 /* ------------------------------------------------------------------ */
 function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs" onClick={onClose}>
-      <div
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-[#111726] ${wide ? 'max-w-2xl' : 'max-w-md'}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
-          <button type="button" onClick={onClose} className="cursor-pointer rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" aria-label="Close">
-            <X className="h-5 w-5" />
-          </button>
+    <ModalPortal onClose={onClose}>
+      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs" onClick={onClose}>
+        <div
+          className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-[#111726] ${wide ? 'max-w-2xl' : 'max-w-md'}`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
+            <button type="button" onClick={onClose} className="cursor-pointer rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" aria-label="Close">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
       </div>
-    </div>
+    </ModalPortal>
   );
 }
 

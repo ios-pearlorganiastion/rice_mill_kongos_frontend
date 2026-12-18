@@ -160,7 +160,7 @@
 
 /* Activate animation utility classes used across all dashboard modals */
 .animate-in.fade-in {
-  animation: modal-backdrop-in 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: modal-backdrop-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .animate-in.zoom-in-95 {

@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import { ModalPortal } from '../../components/ModalPortal';
 import { getStoredRole, subscribeToStorage } from '../../../services/authService';
 import {
   APPOINTMENT_TYPES,
@@ -148,24 +149,26 @@ function Modal({
   wide?: boolean;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-      <div
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-[#111726] ${
-          wide ? 'max-w-3xl' : 'max-w-md'
-        }`}
-      >
-        <div className="mb-4 flex items-start justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
-            {subtitle && <p className="text-[11px] text-slate-400">{subtitle}</p>}
+    <ModalPortal onClose={onClose}>
+      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
+        <div
+          className={`max-h-[90vh] w-full overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-[#111726] ${
+            wide ? 'max-w-3xl' : 'max-w-md'
+          }`}
+        >
+          <div className="mb-4 flex items-start justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
+              {subtitle && <p className="text-[11px] text-slate-400">{subtitle}</p>}
+            </div>
+            <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-            <X className="h-4 w-4" />
-          </button>
+          {children}
         </div>
-        {children}
       </div>
-    </div>
+    </ModalPortal>
   );
 }
 

@@ -131,7 +131,7 @@ export default function InwardTokenSelect({ source, value, onChange, placeholder
       {open && (
         <ul
           role="listbox"
-          className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-slate-200 bg-white py-1 text-xs shadow-xl dark:border-slate-700 dark:bg-slate-900"
+          className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-slate-200 bg-white py-1 text-xs shadow-xl dark:border-slate-700 dark:bg-slate-900"
         >
           {error && <li className="px-3 py-2 text-rose-600">{error}</li>}
           {!error && !loading && items.length === 0 && (

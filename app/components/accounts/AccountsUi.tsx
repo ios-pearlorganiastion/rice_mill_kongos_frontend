@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Download, Loader2, X } from 'lucide-react';
+import { ModalPortal } from '../ModalPortal';
 import { useTheme } from '../../context/ThemeContext';
 import { extractErrorMessage, formatDateTime, formatINR, formatKg } from '../../../lib/inward';
 import { clean, type BankAccount, type Party, type Row } from '../../../services/accountsService';
@@ -610,32 +611,34 @@ export function LedgerModal({
     { header: 'Balance', keys: ['balance', 'running_balance'], kind: 'money', strong: true },
   ];
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-xs">
-      <div className="w-full max-w-2xl h-full bg-white dark:bg-[#111726] border-l border-slate-200 dark:border-slate-800 shadow-2xl p-5 overflow-y-auto space-y-4">
-        <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <div>
-            <h3 className="font-bold text-sm text-slate-900 dark:text-white">{title}</h3>
-            {data && pick(data, ['party_name', 'buyer_name', 'name']) !== undefined && (
-              <p className="text-xs text-slate-500 mt-0.5">{String(pick(data, ['party_name', 'buyer_name', 'name']))}</p>
-            )}
+    <ModalPortal onClose={onClose}>
+      <div role="dialog" aria-modal="true" className="fixed inset-0 z-[80] flex justify-end bg-slate-950/60 backdrop-blur-xs">
+        <div className="w-full max-w-2xl h-full bg-white dark:bg-[#111726] border-l border-slate-200 dark:border-slate-800 shadow-2xl p-5 overflow-y-auto space-y-4">
+          <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">{title}</h3>
+              {data && pick(data, ['party_name', 'buyer_name', 'name']) !== undefined && (
+                <p className="text-xs text-slate-500 mt-0.5">{String(pick(data, ['party_name', 'buyer_name', 'name']))}</p>
+              )}
+            </div>
+            <button type="button" aria-label="Close" onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-3">
+              <div className="text-[11px] text-slate-500 font-semibold">Opening balance</div>
+              <div className="font-mono font-bold text-slate-900 dark:text-white">{formatINR((data?.opening_balance ?? 0) as number)}</div>
+            </div>
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-3">
+              <div className="text-[11px] text-slate-500 font-semibold">Closing balance</div>
+              <div className="font-mono font-bold text-slate-900 dark:text-white">{formatINR((data?.closing_balance ?? 0) as number)}</div>
+            </div>
+          </div>
+          <DataTable columns={cols} rows={entries} loading={loading} error={error} empty="No ledger entries yet." exportName="ledger" />
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-3">
-            <div className="text-[11px] text-slate-500 font-semibold">Opening balance</div>
-            <div className="font-mono font-bold text-slate-900 dark:text-white">{formatINR((data?.opening_balance ?? 0) as number)}</div>
-          </div>
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-3">
-            <div className="text-[11px] text-slate-500 font-semibold">Closing balance</div>
-            <div className="font-mono font-bold text-slate-900 dark:text-white">{formatINR((data?.closing_balance ?? 0) as number)}</div>
-          </div>
-        </div>
-        <DataTable columns={cols} rows={entries} loading={loading} error={error} empty="No ledger entries yet." exportName="ledger" />
       </div>
-    </div>
+    </ModalPortal>
   );
 }
 

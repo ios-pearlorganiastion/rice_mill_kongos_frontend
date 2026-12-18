@@ -22,6 +22,7 @@ import {
   getAttendanceStatusConfig,
 } from '../attendanceUtils';
 import type { AttendanceRecord, MyStatusResponse } from '../../../../services/attendanceService';
+import { ModalPortal } from '../../../components/ModalPortal';
 
 interface AttendanceActionCardProps {
   statusData: MyStatusResponse | null;
@@ -350,8 +351,9 @@ export default function AttendanceActionCard({
 
       {/* Confirmation Modal for Punch Out */}
       {showConfirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-in zoom-in-95 duration-150">
+        <ModalPortal onClose={() => setShowConfirmModal(false)}>
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between">
               <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
                 <LogOut className="w-5 h-5" />
@@ -407,8 +409,9 @@ export default function AttendanceActionCard({
                 )}
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </>
   );

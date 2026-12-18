@@ -12,6 +12,7 @@ import {
   type UserProfile,
 } from '../../services/authService';
 import { AttendanceProvider, useAttendanceContext } from './attendance/AttendanceContext';
+import { ModalPortal } from '../components/ModalPortal';
 import {
   Home,
   Truck,
@@ -512,7 +513,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* 1. SIDEBAR */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-60 bg-white dark:bg-[#111726] border-r border-violet-100/90 dark:border-slate-800/80 flex flex-col justify-between shrink-0 transform transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 max-lg:z-50 w-60 bg-white dark:bg-[#111726] border-r border-violet-100/90 dark:border-slate-800/80 flex flex-col justify-between shrink-0 transform transition-transform duration-300 ease-in-out lg:static lg:transform-none ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
           }`}
       >
         <div className="flex flex-col h-full overflow-hidden">
@@ -775,8 +776,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Confirmation Modal */}
       {showLogoutModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 space-y-4 animate-in zoom-in-95 duration-150">
+        <ModalPortal onClose={() => setShowLogoutModal(false)}>
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 space-y-4 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between">
               <div className="w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center">
                 <LogOut className="w-5 h-5" />
@@ -814,8 +816,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {t('yes_sign_out')}
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </div>
     </AttendanceProvider>
