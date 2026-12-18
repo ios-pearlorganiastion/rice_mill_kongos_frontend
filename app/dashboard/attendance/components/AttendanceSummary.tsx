@@ -102,7 +102,7 @@ export default function AttendanceSummary({
               Monthly Attendance Summary
             </h3>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
             Consolidated duty breakdown, payable days, and cumulative hours.
           </p>
         </div>
@@ -184,8 +184,8 @@ export default function AttendanceSummary({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           {/* 1. Present Days */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#161d2f] border border-slate-100 dark:border-slate-800/80 shadow-2xs space-y-1">
-            <div className="flex items-center justify-between text-slate-400">
-              <span className="text-[11px] font-semibold">Present Days</span>
+            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
+              <span className="text-[11px] font-bold">Present Days</span>
               <div className="p-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400">
                 <UserCheck className="w-3.5 h-3.5" />
               </div>
@@ -200,8 +200,8 @@ export default function AttendanceSummary({
 
           {/* 2. Absent Days */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#161d2f] border border-slate-100 dark:border-slate-800/80 shadow-2xs space-y-1">
-            <div className="flex items-center justify-between text-slate-400">
-              <span className="text-[11px] font-semibold">Absent Days</span>
+            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
+              <span className="text-[11px] font-bold">Absent Days</span>
               <div className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
                 <UserX className="w-3.5 h-3.5" />
               </div>
@@ -209,13 +209,13 @@ export default function AttendanceSummary({
             <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
               {loading ? '...' : absentDays.toFixed(1)}
             </div>
-            <div className="text-[10px] text-slate-400">Unaccounted absence</div>
+            <div className="text-[10px] font-medium text-slate-600 dark:text-slate-400">Unaccounted absence</div>
           </div>
 
           {/* 3. Half Days */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#161d2f] border border-slate-100 dark:border-slate-800/80 shadow-2xs space-y-1">
-            <div className="flex items-center justify-between text-slate-400">
-              <span className="text-[11px] font-semibold">Half Days</span>
+            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
+              <span className="text-[11px] font-bold">Half Days</span>
               <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
                 <Coffee className="w-3.5 h-3.5" />
               </div>
@@ -230,8 +230,8 @@ export default function AttendanceSummary({
 
           {/* 4. Late Arrivals */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#161d2f] border border-slate-100 dark:border-slate-800/80 shadow-2xs space-y-1">
-            <div className="flex items-center justify-between text-slate-400">
-              <span className="text-[11px] font-semibold">Late Arrivals</span>
+            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
+              <span className="text-[11px] font-bold">Late Arrivals</span>
               <div className="p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400">
                 <AlertTriangle className="w-3.5 h-3.5" />
               </div>
@@ -239,13 +239,13 @@ export default function AttendanceSummary({
             <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
               {loading ? '...' : lateArrivals}
             </div>
-            <div className="text-[10px] text-slate-400">Shift delay instances</div>
+            <div className="text-[10px] font-medium text-slate-600 dark:text-slate-400">Shift delay instances</div>
           </div>
 
           {/* 5. Total Net Hours */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#161d2f] border border-slate-100 dark:border-slate-800/80 shadow-2xs space-y-1">
-            <div className="flex items-center justify-between text-slate-400">
-              <span className="text-[11px] font-semibold">Total Net Hours</span>
+            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
+              <span className="text-[11px] font-bold">Total Net Hours</span>
               <div className="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400">
                 <Clock className="w-3.5 h-3.5" />
               </div>
@@ -260,8 +260,8 @@ export default function AttendanceSummary({
 
           {/* 6. Overtime Hours */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#161d2f] border border-slate-100 dark:border-slate-800/80 shadow-2xs space-y-1">
-            <div className="flex items-center justify-between text-slate-400">
-              <span className="text-[11px] font-semibold">Overtime Hours</span>
+            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
+              <span className="text-[11px] font-bold">Overtime Hours</span>
               <div className="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400">
                 <TrendingUp className="w-3.5 h-3.5" />
               </div>

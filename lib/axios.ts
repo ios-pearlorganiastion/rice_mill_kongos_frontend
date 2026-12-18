@@ -36,7 +36,7 @@ api.interceptors.response.use(
         localStorage.removeItem('kognos_user');
         localStorage.removeItem('user_mobile');
         localStorage.removeItem('user_email');
-        window.location.href = '/login';
+        window.location.assign(new URL('/login', window.location.origin).toString());
       }
     }
     return Promise.reject(error);

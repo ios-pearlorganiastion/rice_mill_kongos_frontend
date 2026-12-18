@@ -1,7 +1,7 @@
 import api from '../lib/axios';
 
 /**
- * Department & Designation master (HR / Admin / Owner)
+ * Department, Designation & Role master (HR / Admin / Owner)
  *  - GET    /staff/hr/departments?active_only=      (auto-seeds 8 defaults on first call)
  *  - POST   /staff/hr/departments
  *  - PATCH  /staff/hr/departments/{id}
@@ -10,7 +10,27 @@ import api from '../lib/axios';
  *  - POST   /staff/hr/designations
  *  - PATCH  /staff/hr/designations/{id}
  *  - DELETE /staff/hr/designations/{id}            soft delete
+ *  - GET    /staff/hr/roles                        (auto-seeds 11 built-in roles incl. supervisor)
+ *  - POST   /staff/hr/roles
+ *  - PATCH  /staff/hr/roles/{role_id}
+ *  - DELETE /staff/hr/roles/{role_id}              soft delete custom role
  */
+export interface HrRole {
+  id: number;
+  name: string;
+  display_name: string;
+  is_system: boolean;
+}
+
+export interface CreateRolePayload {
+  name: string;
+  display_name?: string;
+}
+
+export interface UpdateRolePayload {
+  display_name: string;
+}
+
 export interface Department {
   id: number;
   name: string;
@@ -71,6 +91,18 @@ export const hrMasterService = {
     (await api.patch<Designation>(`/staff/hr/designations/${id}`, payload)).data,
   deleteDesignation: async (id: number): Promise<void> => {
     await api.delete(`/staff/hr/designations/${id}`);
+  },
+
+  listRoles: async (): Promise<HrRole[]> => {
+    const res = await api.get<ListResponse<HrRole>>('/staff/hr/roles');
+    return unwrap(res.data);
+  },
+  createRole: async (payload: CreateRolePayload): Promise<HrRole> =>
+    (await api.post<HrRole>('/staff/hr/roles', payload)).data,
+  updateRole: async (roleId: number, payload: UpdateRolePayload): Promise<HrRole> =>
+    (await api.patch<HrRole>(`/staff/hr/roles/${roleId}`, payload)).data,
+  deleteRole: async (roleId: number): Promise<void> => {
+    await api.delete(`/staff/hr/roles/${roleId}`);
   },
 };
 

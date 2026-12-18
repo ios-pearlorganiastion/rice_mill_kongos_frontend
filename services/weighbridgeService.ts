@@ -11,8 +11,6 @@ import api from '../lib/axios';
  * implemented here for now.
  */
 
-// hedgvfhgsvfhg
-
 // Single place to switch between the "clean" and "/staff/..." alias endpoints.
 export const INWARD_ENDPOINTS = {
   register: '/weighbridge/inward/register', // alias: /staff/weighbridge/inward/register

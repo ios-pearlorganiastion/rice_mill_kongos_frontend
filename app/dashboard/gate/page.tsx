@@ -6,14 +6,14 @@ import { useTheme } from '../../context/ThemeContext';
 import { gateService, canModifyGateEntry, type GateEntryResponse } from '../../../services/gateService';
 import { EditGateEntryModal, DeleteGateEntryModal } from '../../components/GateEntryEditDeleteModals';
 import type { InwardTruck } from '../../../services/weighbridgeService';
-import { extractErrorMessage, formatDateTime, formatKg } from '../../../lib/inward';
+import { extractErrorMessage, formatDateTime, formatKg, splitDateTime } from '../../../lib/inward';
 import InwardStatusBadge from '../../components/InwardStatusBadge';
 
 const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-600 placeholder:font-normal outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/25 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400';
 
 export default function GateEntryPage() {
-  const { currentTheme } = useTheme();
+  const { accent } = useTheme();
 
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [remarks, setRemarks] = useState('');
@@ -91,18 +91,18 @@ export default function GateEntryPage() {
   }, [entries, search]);
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-7xl space-y-6">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <span
             className="rounded-md px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white"
-            style={{ backgroundColor: currentTheme.buttonBg }}
+            style={{ backgroundColor: accent.primary }}
           >
             Step 2 · Gate entry
           </span>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Vehicle verification</h1>
+          <h1 className="text-xl font-bold text-slate-950 dark:text-white">Vehicle verification</h1>
         </div>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs font-medium text-slate-700 dark:text-slate-300">
           Trucks are registered at the weighbridge first. Enter or scan the vehicle number to verify it and allow it inside the mill.
         </p>
       </div>
@@ -110,25 +110,27 @@ export default function GateEntryPage() {
       {/* KPI strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {[
-          { label: 'Awaiting gate entry', value: stats.waiting, icon: Clock, color: 'text-amber-600' },
-          { label: 'Entered / processed', value: stats.inside, icon: CheckCircle2, color: 'text-emerald-600' },
-          { label: 'Total on register', value: entries.length, icon: Truck, color: 'text-blue-700' },
-        ].map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <Icon className={`h-5 w-5 ${color}`} />
+          { label: 'Awaiting gate entry', value: stats.waiting, icon: Clock, color: 'text-amber-700', iconBg: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' },
+          { label: 'Entered / processed', value: stats.inside, icon: CheckCircle2, color: 'text-emerald-700', iconBg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' },
+          { label: 'Total on register', value: entries.length, icon: Truck, color: 'text-blue-700', iconBg: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300' },
+        ].map(({ label, value, icon: Icon, color, iconBg }) => (
+          <div key={label} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div>
-              <div className="text-xs font-semibold text-slate-400">{label}</div>
-              <div className={`text-2xl font-black ${color}`}>{value}</div>
+              <div className="text-xs font-bold text-slate-700 dark:text-slate-300">{label}</div>
+              <div className={`mt-1 text-2xl font-black tabular-nums ${color}`}>{value}</div>
             </div>
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
+              <Icon className="h-5 w-5" />
+            </span>
           </div>
         ))}
       </div>
 
       {/* Verify form */}
       <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="mb-4 text-base font-bold text-slate-900 dark:text-white">Verify &amp; allow entry</h2>
+        <h2 className="mb-4 text-base font-bold text-slate-950 dark:text-white">Verify &amp; allow entry</h2>
         <form onSubmit={handleVerify} className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
-          <label className="space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+          <label className="space-y-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
             Vehicle number *
             <input
               required
@@ -138,10 +140,10 @@ export default function GateEntryPage() {
               onChange={(e) => setVehicleNumber(e.target.value)}
               disabled={isSubmitting}
               placeholder="e.g. UP32AB1234"
-              className={`${inputClass} font-mono font-bold uppercase`}
+              className={`${inputClass} font-mono font-bold uppercase placeholder:font-normal placeholder:normal-case`}
             />
           </label>
-          <label className="space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+          <label className="space-y-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
             Remarks
             <input
               value={remarks}
@@ -154,8 +156,12 @@ export default function GateEntryPage() {
           <button
             type="submit"
             disabled={isSubmitting || !vehicleNumber.trim()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ backgroundColor: currentTheme.buttonBg }}
+            style={!isSubmitting && vehicleNumber.trim() ? { backgroundColor: accent.primary } : undefined}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold shadow-xs transition ${
+              !isSubmitting && vehicleNumber.trim()
+                ? 'text-white hover:opacity-95 active:scale-95 cursor-pointer'
+                : 'bg-slate-200 text-slate-600 cursor-not-allowed dark:bg-slate-800 dark:text-slate-400'
+            }`}
           >
             {isSubmitting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
             {isSubmitting ? 'Verifying…' : 'Verify & allow entry'}
@@ -195,8 +201,8 @@ export default function GateEntryPage() {
       <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Live inward register</h2>
-            <p className="text-xs text-slate-400">Trucks registered at the weighbridge and their gate status</p>
+            <h2 className="text-base font-bold text-slate-950 dark:text-white">Live inward register</h2>
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Trucks registered at the weighbridge and their gate status</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -204,78 +210,82 @@ export default function GateEntryPage() {
               onClick={() => void loadEntries()}
               disabled={isLoadingList}
               title="Refresh"
-              className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-xl border border-slate-300 bg-white p-2 text-slate-800 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoadingList ? 'animate-spin' : ''}`} />
             </button>
             <div className="relative">
-              <Search className="absolute left-3 top-2 h-3.5 w-3.5 text-slate-400" />
+              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search token, vehicle, driver…"
                 aria-label="Search register"
-                className="w-56 rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white sm:w-64"
+                className="w-56 rounded-xl border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs font-medium text-slate-950 placeholder:text-slate-600 outline-none focus:border-teal-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400 sm:w-64"
               />
             </div>
           </div>
         </div>
 
         {notice && (
-          <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>
+          <p role="status" className="rounded-xl bg-emerald-50 px-3.5 py-2 text-sm font-medium text-emerald-800">{notice}</p>
         )}
 
         {listError && (
-          <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <p role="alert" className="rounded-xl bg-rose-50 px-3.5 py-2 text-sm font-medium text-rose-800">
             {listError}
           </p>
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-xs">
+          <table className="w-full min-w-[880px] text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-100 font-semibold text-slate-400 dark:border-slate-800">
-                <th className="pb-3">Gate token</th>
-                <th className="pb-3">Vehicle</th>
-                <th className="pb-3">Driver / transporter</th>
-                <th className="pb-3">Material</th>
-                <th className="pb-3 text-right">Gross (kg)</th>
-                <th className="pb-3">Arrival</th>
-                <th className="pb-3">Gate entry</th>
-                <th className="pb-3">Status</th>
-                <th className="pb-3" />
+              <tr className="border-b border-slate-200 font-bold text-slate-700 dark:border-slate-800 dark:text-slate-300">
+                <th className="px-3 pb-3">Gate token</th>
+                <th className="px-3 pb-3">Vehicle</th>
+                <th className="px-3 pb-3">Driver / transporter</th>
+                <th className="px-3 pb-3">Material</th>
+                <th className="px-3 pb-3 text-right">Gross (kg)</th>
+                <th className="px-3 pb-3">Arrival</th>
+                <th className="px-3 pb-3">Gate entry</th>
+                <th className="px-3 pb-3">Status</th>
+                <th className="px-3 pb-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700 dark:divide-slate-800 dark:text-slate-200">
+            <tbody className="divide-y divide-slate-100 font-medium text-slate-800 dark:divide-slate-800 dark:text-slate-200">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400">
+                  <td colSpan={9} className="py-8 text-center font-medium text-slate-600 dark:text-slate-400">
                     {isLoadingList ? 'Loading…' : 'No trucks on the register yet. Trucks appear here after weighbridge registration.'}
                   </td>
                 </tr>
               ) : (
                 filtered.map((row) => (
                   <tr key={row.gate_token} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                    <td className="py-3 font-mono font-bold">{row.gate_token}</td>
-                    <td className="py-3 font-mono font-bold">{row.vehicle_number}</td>
-                    <td className="py-3">
-                      <div className="font-semibold">{row.driver_name || '—'}</div>
-                      <div className="text-[10px] text-slate-400">{row.transporter_name || ''}</div>
+                    <td className="px-3 py-3.5">
+                      <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-200">
+                        {row.gate_token}
+                      </span>
                     </td>
-                    <td className="py-3">{row.material_type || '—'}</td>
-                    <td className="py-3 text-right font-mono">
-                      {row.gross_weight_kg !== null && row.gross_weight_kg !== undefined ? Number(row.gross_weight_kg).toLocaleString() : '—'}
+                    <td className="px-3 py-3.5 font-mono font-bold text-slate-950 dark:text-white">{row.vehicle_number}</td>
+                    <td className="px-3 py-3.5">
+                      <div className="font-semibold text-slate-950 dark:text-white">{row.driver_name || '—'}</div>
+                      <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400">{row.transporter_name || ''}</div>
                     </td>
-                    <td className="py-3 font-mono text-slate-500" suppressHydrationWarning>
-                      {formatDateTime(row.arrival_date_time)}
+                    <td className="px-3 py-3.5 text-slate-900 dark:text-slate-100">{row.material_type || '—'}</td>
+                    <td className="px-3 py-3.5 text-right font-mono font-semibold tabular-nums text-slate-950 dark:text-white">
+                      {row.gross_weight_kg !== null && row.gross_weight_kg !== undefined ? Number(row.gross_weight_kg).toLocaleString('en-IN') : '—'}
                     </td>
-                    <td className="py-3 font-mono text-slate-500" suppressHydrationWarning>
-                      {formatDateTime(row.gate_entry_date_time)}
+                    <td className="px-3 py-3.5 whitespace-nowrap" suppressHydrationWarning>
+                      <DateTimeStack value={row.arrival_date_time} />
                     </td>
-                    <td className="py-3">
+                    <td className="px-3 py-3.5 whitespace-nowrap" suppressHydrationWarning>
+                      <DateTimeStack value={row.gate_entry_date_time} />
+                    </td>
+                    <td className="px-3 py-3.5">
                       <InwardStatusBadge status={row.status} />
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="px-3 py-3.5 text-right">
                       {row.status === 'WEIGHBRIDGE_REGISTERED' && (
                         <button
                           type="button"
@@ -284,17 +294,17 @@ export default function GateEntryPage() {
                             setSubmitError(null);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
-                          className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-900 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 cursor-pointer"
                         >
                           Use number
                         </button>
                       )}
                       {canModifyGateEntry(row.status) && (
-                        <div className="flex justify-end gap-1">
-                          <button type="button" title="Edit" onClick={() => setEditing(row)} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+                        <div className="flex justify-end gap-1.5">
+                          <button type="button" title="Edit" onClick={() => setEditing(row)} className="rounded-lg border border-slate-300 p-1.5 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer">
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
-                          <button type="button" title="Delete / revert" onClick={() => setDeleting(row)} className="rounded-md border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50">
+                          <button type="button" title="Delete / revert" onClick={() => setDeleting(row)} className="rounded-lg border border-rose-300 p-1.5 text-rose-700 hover:bg-rose-50 cursor-pointer">
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
@@ -322,6 +332,17 @@ export default function GateEntryPage() {
           onDone={(msg) => { setNotice(msg); void loadEntries(); }}
         />
       )}
+    </div>
+  );
+}
+
+function DateTimeStack({ value }: { value?: string | null }) {
+  const parts = splitDateTime(value);
+  if (!parts) return <span className="text-slate-500 dark:text-slate-400">—</span>;
+  return (
+    <div>
+      <div className="font-semibold text-slate-950 dark:text-white">{parts.date}</div>
+      {parts.time && <div className="font-mono text-[11px] font-medium text-slate-600 dark:text-slate-400">{parts.time}</div>}
     </div>
   );
 }

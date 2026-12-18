@@ -1,4 +1,5 @@
 import api from '../lib/axios';
+import { cleanObject } from '../lib/apiHelpers';
 
 /**
  * Accounts & Finance API (Module 8) - 33 endpoints
@@ -58,14 +59,7 @@ export interface BankAccount {
 }
 
 /** Drops empty strings / null / undefined so optional fields are never sent as "". */
-export function clean<T extends Record<string, unknown>>(obj?: T): Partial<T> {
-  const out: Record<string, unknown> = {};
-  Object.entries(obj ?? {}).forEach(([k, v]) => {
-    if (v === undefined || v === null || v === '') return;
-    out[k] = v;
-  });
-  return out as Partial<T>;
-}
+export const clean = cleanObject;
 
 /** Accepts [] | { items: [] } | { entries: [] } | { data: [] } | first array property of an object. */
 export function rowsOf<T = Row>(data: unknown): T[] {

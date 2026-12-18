@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
-import { normalizeUserRole } from '../../../services/authService';
+import { getStoredRole, subscribeToStorage } from '../../../services/authService';
 import {
   APPOINTMENT_TYPES,
   appointmentService,
@@ -32,12 +32,12 @@ import {
 /* Shared helpers                                                      */
 /* ------------------------------------------------------------------ */
 const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-600 placeholder:font-normal outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/25 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400';
 const cardClass =
-  'rounded-2xl border border-violet-100/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111726]';
-const labelClass = 'mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400';
+  'rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111726]';
+const labelClass = 'mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-900 dark:text-slate-200';
 const ghostBtn =
-  'inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800';
+  'inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer';
 
 const STAFF_ROLE_FILTERS = [
   'gate_guard',
@@ -106,22 +106,7 @@ const fmtDate = (d?: string | null) => {
   return dt.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-function subscribeToStorage(cb: () => void) {
-  window.addEventListener('storage', cb);
-  return () => window.removeEventListener('storage', cb);
-}
-function getStoredRole() {
-  if (typeof window === 'undefined') return '';
-  const stored = localStorage.getItem('user_role');
-  if (stored) return normalizeUserRole(stored);
-  try {
-    const p = JSON.parse(localStorage.getItem('user_profile') || '{}');
-    if (p.role) return normalizeUserRole(p.role);
-  } catch {
-    /* ignore */
-  }
-  return normalizeUserRole(localStorage.getItem('kognos_role')) || 'owner';
-}
+// Storage helpers imported from authService
 
 function StatusBadge({ status }: { status: AppointmentStatus }) {
   const s = STATUS_STYLES[status] || STATUS_STYLES.SCHEDULED;
@@ -204,9 +189,11 @@ function SlotPicker({
   allowPastDates?: boolean;
   refreshKey?: number;
 }) {
+  const { accent } = useTheme();
   const [data, setData] = useState<AvailableSlotsResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showPassed, setShowPassed] = useState(false);
 
   const load = useCallback(async () => {
     if (!date) return;
@@ -223,16 +210,39 @@ function SlotPicker({
   }, [date]);
 
   useEffect(() => {
-    load();
-    onSelect?.(null);
+    const timer = window.setTimeout(() => {
+      void load();
+      onSelect?.(null);
+    }, 0);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, refreshKey]);
 
   const isToday = date === todayStr();
   const isPastDate = date < todayStr();
 
+  const groupedSlots = useMemo(() => {
+    if (!data) return [];
+    const groups: { key: string; title: string; slots: { slot: TimeSlot; past: boolean }[] }[] = [
+      { key: 'morning', title: 'Morning (6:00 AM – 12:00 PM)', slots: [] },
+      { key: 'afternoon', title: 'Afternoon (12:00 PM – 5:00 PM)', slots: [] },
+      { key: 'evening', title: 'Evening (5:00 PM – 9:00 PM)', slots: [] },
+      { key: 'night', title: 'Night (9:00 PM – 6:00 AM)', slots: [] },
+    ];
+    for (const s of data.slots) {
+      const mins = toMinutes(s.start_time);
+      const past = !allowPastDates && (isPastDate || (isToday && mins < nowMinutes()));
+      if (isToday && !allowPastDates && past && !showPassed) continue;
+      if (mins >= 360 && mins < 720) groups[0].slots.push({ slot: s, past });
+      else if (mins >= 720 && mins < 1020) groups[1].slots.push({ slot: s, past });
+      else if (mins >= 1020 && mins < 1260) groups[2].slots.push({ slot: s, past });
+      else groups[3].slots.push({ slot: s, past });
+    }
+    return groups.filter((g) => g.slots.length > 0);
+  }, [data, allowPastDates, isPastDate, isToday, showPassed]);
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <label className={labelClass}>Meeting date</label>
@@ -241,75 +251,125 @@ function SlotPicker({
             value={date}
             min={allowPastDates ? undefined : todayStr()}
             onChange={(e) => onDateChange(e.target.value)}
-            className={`${inputClass} w-44`}
+            className={`${inputClass} w-44 font-semibold`}
           />
         </div>
         <button type="button" onClick={load} className={ghostBtn} disabled={loading}>
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </button>
+        {isToday && !allowPastDates && (
+          <button
+            type="button"
+            onClick={() => setShowPassed((v) => !v)}
+            className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              showPassed
+                ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
+                : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+            }`}
+          >
+            {showPassed ? 'Hide passed' : 'Show passed'}
+          </button>
+        )}
         {data && (
-          <div className="ml-auto flex flex-wrap gap-2 text-[11px] font-semibold">
-            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+          <div className="ml-auto flex flex-wrap gap-2 text-[11px] font-bold">
+            <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
               {data.available_slots} free
             </span>
-            <span className="rounded-full bg-slate-200 px-2.5 py-1 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+            <span className="rounded-full border border-slate-300 bg-slate-100 px-2.5 py-1 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
               {data.booked_slots} booked
             </span>
-            <span className="rounded-full bg-orange-100 px-2.5 py-1 text-orange-800 dark:bg-orange-950/50 dark:text-orange-300">
+            <span className="rounded-full border border-orange-300 bg-orange-50 px-2.5 py-1 text-orange-900 dark:border-orange-900 dark:bg-orange-950/50 dark:text-orange-300">
               {data.busy_blocked_slots} admin busy
             </span>
           </div>
         )}
       </div>
 
-      {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+      {error && <p className="text-xs font-semibold text-rose-700">{error}</p>}
       {loading && !data && (
-        <div className="flex items-center gap-2 py-6 text-xs text-slate-400">
+        <div className="flex items-center gap-2 py-6 text-xs font-medium text-slate-700 dark:text-slate-300">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading slots…
         </div>
       )}
 
-      {data && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-          {data.slots.map((s) => {
-            const past = !allowPastDates && (isPastDate || (isToday && toMinutes(s.start_time) < nowMinutes()));
-            const free = s.is_available && s.status === 'AVAILABLE' && !past;
-            const isSel = selected?.slot_index === s.slot_index;
-            let cls =
-              'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300';
-            if (s.status === 'BOOKED')
-              cls = 'border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400';
-            else if (s.status === 'BUSY_BLOCKED')
-              cls = 'border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-300';
-            else if (past) cls = 'border-slate-200 bg-slate-50 text-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600';
-            if (isSel) cls += ' ring-2 ring-teal-500';
-            const clickable = free && !readOnly;
-            return (
-              <button
-                key={s.slot_index}
-                type="button"
-                disabled={!clickable}
-                onClick={() => onSelect?.(isSel ? null : s)}
-                title={s.booked_by_name ? `${s.booked_by_name}${s.purpose ? ` — ${s.purpose}` : ''}` : undefined}
-                className={`rounded-xl border px-2 py-2 text-left text-[11px] font-semibold transition-colors ${cls} ${
-                  clickable ? 'cursor-pointer' : 'cursor-default'
-                }`}
-              >
-                <div className="font-mono">
-                  {fmtTime(s.start_time)} – {fmtTime(s.end_time)}
-                </div>
-                <div className="truncate text-[10px] font-medium opacity-80">
-                  {s.status === 'AVAILABLE'
-                    ? past
-                      ? 'Passed'
-                      : 'Available'
-                    : s.status === 'BUSY_BLOCKED'
-                    ? 'Admin busy'
-                    : s.booked_by_name || 'Booked'}
-                </div>
-              </button>
-            );
-          })}
+      {data && groupedSlots.length === 0 && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
+          All slots for today have passed.{' '}
+          <button
+            type="button"
+            onClick={() => setShowPassed(true)}
+            className="font-bold underline text-slate-950 dark:text-white cursor-pointer"
+          >
+            Show passed slots
+          </button>
+        </div>
+      )}
+
+      {data && groupedSlots.length > 0 && (
+        <div className="space-y-4">
+          {groupedSlots.map((group) => (
+            <div key={group.key} className="space-y-2">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-1 dark:border-slate-800">
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-800 dark:text-slate-300">
+                  {group.title}
+                </h3>
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  {group.slots.filter(({ slot, past }) => slot.is_available && slot.status === 'AVAILABLE' && !past).length} open
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                {group.slots.map(({ slot: s, past }) => {
+                  const free = s.is_available && s.status === 'AVAILABLE' && !past;
+                  const isSel = selected?.slot_index === s.slot_index;
+                  let cls =
+                    'border-emerald-300 bg-emerald-50/80 text-slate-950 hover:border-emerald-500 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200';
+                  let subCls = 'text-emerald-800 dark:text-emerald-300';
+                  if (s.status === 'BOOKED') {
+                    cls = 'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300';
+                    subCls = 'text-slate-600 dark:text-slate-400';
+                  } else if (s.status === 'BUSY_BLOCKED') {
+                    cls = 'border-orange-300 bg-orange-50 text-orange-950 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-200';
+                    subCls = 'text-orange-800 dark:text-orange-300';
+                  } else if (past) {
+                    cls = 'border-slate-200 bg-slate-100/80 text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500';
+                    subCls = 'text-slate-500 dark:text-slate-500';
+                  }
+                  if (isSel) {
+                    cls = 'border-teal-600 bg-emerald-100 text-slate-950 ring-2 ring-teal-600/30 dark:bg-teal-950/60 dark:text-white';
+                    subCls = 'text-teal-900 dark:text-teal-300';
+                  }
+                  const clickable = free && !readOnly;
+                  return (
+                    <button
+                      key={s.slot_index}
+                      type="button"
+                      disabled={!clickable}
+                      onClick={() => onSelect?.(isSel ? null : s)}
+                      title={s.booked_by_name ? `${s.booked_by_name}${s.purpose ? ` — ${s.purpose}` : ''}` : undefined}
+                      style={isSel ? { borderColor: accent.primary } : undefined}
+                      className={`rounded-xl border px-3 py-2 text-left transition-all ${cls} ${
+                        clickable ? 'cursor-pointer active:scale-[0.98]' : 'cursor-default'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 font-mono text-xs font-bold whitespace-nowrap">
+                        <span>{fmtTime(s.start_time)}</span>
+                        <span className="text-[10px] font-semibold opacity-75">→ {fmtTime(s.end_time)}</span>
+                      </div>
+                      <div className={`mt-0.5 truncate text-[10px] font-semibold ${subCls}`}>
+                        {s.status === 'AVAILABLE'
+                          ? past
+                            ? 'Passed'
+                            : 'Available'
+                          : s.status === 'BUSY_BLOCKED'
+                          ? 'Admin busy'
+                          : s.booked_by_name || 'Booked'}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>
@@ -516,6 +576,7 @@ function RescheduleModal({
 /* STAFF VIEW                                                          */
 /* ------------------------------------------------------------------ */
 function StaffView() {
+  const { accent } = useTheme();
   const [tab, setTab] = useState<'book' | 'mine'>('book');
   const [notice, setNotice] = useState<Notice>(null);
 
@@ -546,7 +607,8 @@ function StaffView() {
   }, []);
 
   useEffect(() => {
-    loadMine();
+    const timer = window.setTimeout(() => void loadMine(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadMine]);
 
   const book = async () => {
@@ -605,23 +667,32 @@ function StaffView() {
       {tab === 'book' && (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
           <div className={`${cardClass} xl:col-span-2`}>
-            <h2 className="mb-1 text-sm font-bold text-slate-900 dark:text-white">Meet the Owner / Admin</h2>
-            <p className="mb-4 text-xs text-slate-400">Pick a date, then tap a green slot.</p>
+            <h2 className="mb-1 text-base font-bold text-slate-950 dark:text-white">Meet the Owner / Admin</h2>
+            <p className="mb-4 text-xs font-medium text-slate-700 dark:text-slate-300">Pick a date, then tap an available slot.</p>
             <SlotPicker date={date} onDateChange={setDate} selected={slot} onSelect={setSlot} refreshKey={refreshKey} />
           </div>
 
           <div className={`${cardClass} h-fit space-y-4`}>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Booking details</h2>
-            <div className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/60">
+            <h2 className="text-base font-bold text-slate-950 dark:text-white">Booking details</h2>
+            <div
+              className={`rounded-xl border p-3.5 text-xs ${
+                slot
+                  ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30'
+                  : 'border-dashed border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60'
+              }`}
+            >
               {slot ? (
                 <>
-                  <div className="font-bold text-slate-900 dark:text-white">{fmtDate(date)}</div>
-                  <div className="font-mono text-slate-600 dark:text-slate-300">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                    Selected slot
+                  </div>
+                  <div className="mt-0.5 font-bold text-slate-950 dark:text-white">{fmtDate(date)}</div>
+                  <div className="font-mono font-semibold text-slate-800 dark:text-slate-200">
                     {fmtTime(slot.start_time)} – {fmtTime(slot.end_time)}
                   </div>
                 </>
               ) : (
-                <span className="text-slate-400">No slot selected</span>
+                <span className="font-medium text-slate-700 dark:text-slate-300">Select a green time slot on the left</span>
               )}
             </div>
 
@@ -633,17 +704,17 @@ function StaffView() {
                   return (
                     <label
                       key={t.value}
-                      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-xs ${
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-xs transition-colors ${
                         type === t.value
-                          ? 'border-teal-500 bg-teal-50/60 dark:bg-teal-950/30'
-                          : 'border-slate-200 dark:border-slate-700'
+                          ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/30'
+                          : 'border-slate-300 hover:bg-slate-50 dark:border-slate-700'
                       }`}
                     >
                       <input type="radio" name="appt-type" checked={type === t.value} onChange={() => setType(t.value)} />
-                      <Icon className="h-4 w-4 text-teal-600" />
+                      <Icon className="h-4 w-4 text-teal-700 dark:text-teal-400" />
                       <span>
-                        <span className="block font-semibold text-slate-800 dark:text-slate-200">{t.label}</span>
-                        <span className="text-[10px] text-slate-400">{t.hint}</span>
+                        <span className="block font-bold text-slate-950 dark:text-slate-100">{t.label}</span>
+                        <span className="text-[11px] font-medium text-slate-700 dark:text-slate-400">{t.hint}</span>
                       </span>
                     </label>
                   );
@@ -653,14 +724,25 @@ function StaffView() {
 
             <div>
               <label className={labelClass}>Purpose / agenda</label>
-              <textarea rows={3} value={purpose} onChange={(e) => setPurpose(e.target.value)} className={inputClass} />
+              <textarea
+                rows={3}
+                value={purpose}
+                onChange={(e) => setPurpose(e.target.value)}
+                placeholder="Briefly describe the meeting topic (optional)"
+                className={inputClass}
+              />
             </div>
 
             <button
               type="button"
               disabled={!slot || booking}
               onClick={book}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 py-2.5 text-xs font-bold text-white hover:bg-teal-700 disabled:opacity-50"
+              style={slot && !booking ? { backgroundColor: accent.primary } : undefined}
+              className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all ${
+                slot && !booking
+                  ? 'text-white shadow-xs hover:opacity-95 active:scale-95 cursor-pointer'
+                  : 'bg-slate-200 text-slate-600 cursor-not-allowed dark:bg-slate-800 dark:text-slate-400'
+              }`}
             >
               {booking && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Confirm appointment
             </button>
@@ -809,7 +891,8 @@ function AdminView() {
   }, [fromDate, toDate, statusF, roleF]);
 
   useEffect(() => {
-    loadAll();
+    const timer = window.setTimeout(() => void loadAll(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadAll]);
 
   const refreshAll = () => {
@@ -1185,10 +1268,10 @@ function Tabs({
             key={t.id}
             type="button"
             onClick={() => onChange(t.id)}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
               active
                 ? 'text-white'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300'
+                : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-200'
             }`}
             style={active ? { backgroundColor: accent?.primary || '#0d9488', borderColor: accent?.primary || '#0d9488' } : undefined}
           >
@@ -1203,8 +1286,8 @@ function Tabs({
 function Empty({ text }: { text: string }) {
   return (
     <div className={`${cardClass} py-12 text-center`}>
-      <CalendarDays className="mx-auto mb-2 h-8 w-8 text-slate-300 dark:text-slate-600" />
-      <p className="text-xs text-slate-400">{text}</p>
+      <CalendarDays className="mx-auto mb-2 h-8 w-8 text-slate-500 dark:text-slate-600" />
+      <p className="text-xs font-medium text-slate-700 dark:text-slate-400">{text}</p>
     </div>
   );
 }

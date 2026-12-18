@@ -78,12 +78,16 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
-    setState((s) => ({ ...s, loading: true, error: '' }));
-    fn()
-      .then((data) => alive && setState({ data, loading: false, error: '' }))
-      .catch((e) => alive && setState((s) => ({ ...s, loading: false, error: errMsg(e) })));
+    const timer = window.setTimeout(() => {
+      if (!alive) return;
+      setState((s) => ({ ...s, loading: true, error: '' }));
+      fn()
+        .then((data) => alive && setState({ data, loading: false, error: '' }))
+        .catch((e) => alive && setState((s) => ({ ...s, loading: false, error: errMsg(e) })));
+    }, 0);
     return () => {
       alive = false;
+      window.clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick]);

@@ -106,7 +106,7 @@ export default function InwardTokenSelect({ source, value, onChange, placeholder
               else applyTyped();
             } else if (e.key === 'Escape') setOpen(false);
           }}
-          className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-16 font-mono text-xs text-slate-900 outline-none focus:ring-2 focus:ring-teal-500/40 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-16 font-mono text-xs font-semibold text-slate-950 placeholder:font-sans placeholder:font-normal placeholder:text-slate-600 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/30 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400"
         />
         <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
           {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />}

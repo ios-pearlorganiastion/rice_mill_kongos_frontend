@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useLanguage } from './context/LanguageContext';
@@ -17,24 +17,16 @@ import {
   Package,
   Send,
   Calculator,
-  Users,
   CheckCircle2,
   ChevronDown,
   ArrowRight,
-  ShieldCheck,
   Sparkles,
-  Clock,
-  Layers,
-  ArrowUpRight,
   Lock,
   Menu,
   X,
-  FileText,
   Activity,
-  Cpu,
   Droplets,
   HardHat,
-  Banknote,
   Check,
 } from 'lucide-react';
 
@@ -71,14 +63,22 @@ const FAQS = [
   },
 ];
 
+function subscribeReducedMotion(cb: () => void) {
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+
+function getReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 function TypewriterHeadline({ text }: { text: string }) {
+  const prefersReducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => false);
   const [typedHeadline, setTypedHeadline] = useState('');
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setTypedHeadline(text);
-      return;
-    }
+    if (prefersReducedMotion) return;
 
     const characters = Array.from(text);
     let index = 0;
@@ -92,14 +92,14 @@ function TypewriterHeadline({ text }: { text: string }) {
     }, 40);
 
     return () => window.clearInterval(intervalId);
-  }, [text]);
+  }, [text, prefersReducedMotion]);
 
   return (
     <h1
       aria-label={text}
       className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-[1.15]"
     >
-      <span aria-hidden="true">{typedHeadline}</span>
+      <span aria-hidden="true">{prefersReducedMotion ? text : typedHeadline}</span>
       <span
         aria-hidden="true"
         className="inline-block h-[0.9em] border-r-4 border-emerald-600 align-middle ml-1 animate-pulse motion-reduce:animate-none"

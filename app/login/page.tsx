@@ -4,13 +4,13 @@ import React, { useState, useEffect, type FormEvent } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { authService } from '../../services/authService';
+import { extractApiError } from '../../lib/apiHelpers';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 
 const LanguageSelector = dynamic(() => import('../components/LanguageSelector'), {
   ssr: false,
 });
-import axios from 'axios';
 import {
   Moon,
   Sun,
@@ -25,27 +25,8 @@ import {
 
 const RESEND_AFTER_SECONDS = 30;
 
-function extractErrorMessage(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    const detail = err.response?.data?.detail;
-    if (typeof detail === 'string') return detail;
-    if (Array.isArray(detail)) {
-      return detail
-        .map((item: unknown) => {
-          if (typeof item === 'string') return item;
-          if (item && typeof item === 'object' && 'msg' in item && typeof item.msg === 'string') {
-            return item.msg;
-          }
-          return '';
-        })
-        .filter(Boolean)
-        .join(' | ');
-    }
-    return err.response?.data?.message || err.message || 'Server request failed';
-  }
-  if (err instanceof Error) return err.message;
-  return 'An unexpected error occurred';
-}
+const extractErrorMessage = (err: unknown) =>
+  extractApiError(err, { fallback: 'Server request failed', includeLoc: false, arraySep: ' | ' });
 
 export default function LoginPage() {
   const router = useRouter();

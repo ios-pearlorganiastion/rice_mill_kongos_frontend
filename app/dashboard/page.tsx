@@ -4,57 +4,36 @@ import React, { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { normalizeUserRole } from '../../services/authService';
+import { getStoredRole, subscribeToStorage } from '../../services/authService';
 import GateGuardDashboard from '../components/GateGuardDashboard';
 import SupervisorDashboardCards from '../components/SupervisorDashboardCards';
+import WeighbridgeOverview from '../components/WeighbridgeOverview';
 import AttendanceDashboardCard from './attendance/components/AttendanceDashboardCard';
 import {
   Truck,
   Scale,
   Warehouse,
   Cog,
-  Package,
-  Send,
   Plus,
-  ArrowUpRight,
   Clock,
   CheckCircle2,
-  FileText,
   Search,
   Wallet,
   Building,
   CreditCard,
   FileSpreadsheet,
-  Gauge,
   Droplets,
   Thermometer,
-  Layers,
   ArrowRight,
-  Flame,
-  FileCheck,
-  DollarSign,
   AlertTriangle,
   Users,
-  HardHat,
-  CalendarCheck,
-  Banknote,
   ChevronRight,
 } from 'lucide-react';
 
-function subscribeToStorage(onStoreChange: () => void) {
-  window.addEventListener('storage', onStoreChange);
-  return () => window.removeEventListener('storage', onStoreChange);
-}
-
-function getStoredRole() {
-  if (typeof window === 'undefined') return '';
-  const directRole = localStorage.getItem('user_role');
-  const kognosRole = localStorage.getItem('kognos_role');
-  return normalizeUserRole(directRole || kognosRole) || 'owner';
-}
+// Storage helpers imported from authService
 
 function RoleDashboard() {
-  const { accent, currentTheme } = useTheme();
+  const { accent } = useTheme();
   const { t } = useLanguage();
   const role = useSyncExternalStore(subscribeToStorage, getStoredRole, () => '');
 
@@ -180,7 +159,7 @@ function RoleDashboard() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 className="px-3 py-1.5 rounded-xl text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer"
-                style={{ backgroundColor: currentTheme.buttonBg }}
+                style={{ backgroundColor: accent.primary }}
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{t('ui_5498df61fb92')}</span>
@@ -527,83 +506,10 @@ function RoleDashboard() {
   }
 
   // =========================================================================
-  // 5. WEIGHBRIDGE OPERATOR DASHBOARD (PDF Page 2: Weighment & Moisture Cut)
+  // 5. WEIGHBRIDGE OPERATOR DASHBOARD
   // =========================================================================
   if (role === 'weighbridge') {
-    return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-5 p-6 rounded-2xl bg-slate-900 text-white shadow-md flex flex-col justify-between border border-slate-800">
-            <div className="flex items-center justify-between text-emerald-400 text-xs font-mono">
-              <span className="flex items-center gap-1.5"><Gauge className="w-4 h-4 animate-pulse" /> {' '}{t('ui_1da6f6e2d7d4')}</span>
-              <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30">{t('ui_7718e4daa0f1')}</span>
-            </div>
-            <div className="text-center py-6">
-              <div className="font-mono text-5xl font-black text-white">38,420 <span className="text-xl text-slate-400 font-bold">{t('ui_e3187e6dd6ab')}</span></div>
-              <div className="text-xs text-slate-400 font-mono mt-1">{t('ui_b750cafa153f')}</div>
-            </div>
-            <div className="text-xs text-slate-400 flex justify-between border-t border-slate-800 pt-3">
-              <span>{t('ui_d963c6fcf941')}</span>
-              <span className="text-emerald-400 font-semibold">{t('ui_aca4af5f43ce')}</span>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-              <span className="text-xs font-semibold text-slate-400">{t('ui_7a7d8410d824')}</span>
-              <div className="text-2xl font-black text-amber-600">{t('ui_ce1b3c30ade3')}</div>
-              <div className="text-[11px] text-slate-400">{t('ui_a8fe2de8df21')}</div>
-            </div>
-            <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-              <span className="text-xs font-semibold text-slate-400">{t('ui_db97805dc9ae')}</span>
-              <div className="text-2xl font-black text-blue-600">{t('ui_2bd1bf83019b')}</div>
-              <div className="text-[11px] text-slate-400">{t('ui_039eb3f6563c')}</div>
-            </div>
-            <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-              <span className="text-xs font-semibold text-slate-400">{t('ui_f524d1b4e576')}</span>
-              <div className="text-2xl font-black text-slate-900">{t('ui_2c25bebfb262')}</div>
-              <div className="text-[11px] text-emerald-600 font-semibold">{t('ui_9ef21c6260f7')}</div>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
-          <h2 className="text-base font-bold text-slate-900">{t('ui_593977bcdfc5')}</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 text-slate-400">
-                  <th className="pb-3">{t('ui_a1141eb96836')}</th>
-                  <th className="pb-3">{t('ui_9bb28c0dd307')}</th>
-                  <th className="pb-3">{t('ui_b39f1f0247f7')}</th>
-                  <th className="pb-3">{t('ui_50f542c6825c')}</th>
-                  <th className="pb-3">{t('ui_56260a614874')}</th>
-                  <th className="pb-3">{t('ui_91238e5e582e')}</th>
-                  <th className="pb-3">{t('ui_53d77a34224e')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {[
-                  { token: '#TK-4821', vehicle: 'HR 38 AA 4921', gross: 38450, tare: 13650, net: 24800, moisture: 14.2, godown: 'Godown #01' },
-                  { token: '#TK-4822', vehicle: 'PB 11 BC 8312', gross: 44200, tare: 13000, net: 31200, moisture: 13.8, godown: 'Godown #02' },
-                  { token: '#TK-4823', vehicle: 'UP 14 TT 1029', gross: 42100, tare: 13700, net: 28400, moisture: 15.2, godown: 'Godown #03' },
-                ].map((row) => (
-                  <tr key={row.token} className="hover:bg-slate-50/70">
-                    <td className="py-3 font-bold text-slate-900">{row.token}</td>
-                    <td className="py-3 font-mono">{row.vehicle}</td>
-                    <td className="py-3 font-mono">{row.gross.toLocaleString()} {' '}{t('ui_e3187e6dd6ab')}</td>
-                    <td className="py-3 font-mono">{row.tare.toLocaleString()} {' '}{t('ui_e3187e6dd6ab')}</td>
-                    <td className="py-3 font-mono font-bold text-emerald-700">{row.net.toLocaleString()} {' '}{t('ui_e3187e6dd6ab')}</td>
-                    <td className="py-3">{row.moisture}%</td>
-                    <td className="py-3">{row.godown}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    );
+    return <WeighbridgeOverview />;
   }
 
   // =========================================================================

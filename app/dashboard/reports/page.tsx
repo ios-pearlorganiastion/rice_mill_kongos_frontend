@@ -6,13 +6,9 @@ import {
   Printer,
   Download,
   TrendingUp,
-  FileSpreadsheet,
   Zap,
   ShoppingBag,
-  Eye,
-  FileText,
   DollarSign,
-  CheckCircle2,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 

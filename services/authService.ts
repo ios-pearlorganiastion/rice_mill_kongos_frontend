@@ -126,6 +126,29 @@ export function normalizeUserRole(rawRole: unknown): string {
   return aliases[normalized] || normalized;
 }
 
+export function subscribeToStorage(onStoreChange: () => void) {
+  window.addEventListener('storage', onStoreChange);
+  return () => window.removeEventListener('storage', onStoreChange);
+}
+
+export function getStoredRole(): string {
+  if (typeof window === 'undefined') return '';
+  const storedRole = localStorage.getItem('user_role');
+  if (storedRole) return normalizeUserRole(storedRole);
+
+  const profileStr = localStorage.getItem('user_profile');
+  if (profileStr) {
+    try {
+      const profile = JSON.parse(profileStr) as { role?: unknown };
+      if (profile.role) return normalizeUserRole(profile.role);
+    } catch {
+      // Ignore malformed stored profile JSON
+    }
+  }
+
+  return normalizeUserRole(localStorage.getItem('kognos_role')) || 'owner';
+}
+
 export const authService = {
   // 🟢 EMAIL + PASSWORD LOGIN (Brevo SMTP sends 6-digit verification code to email)
   loginWithEmail: async (email: string, password: string): Promise<EmailLoginResponse> => {

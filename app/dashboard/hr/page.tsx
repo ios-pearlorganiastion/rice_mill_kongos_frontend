@@ -37,6 +37,15 @@ const HrDepartmentsDesignations = dynamic(() => import('../../components/HrDepar
   ssr: false,
 });
 
+const HrRolesManagement = dynamic(() => import('../../components/HrRolesManagement'), {
+  loading: () => (
+    <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-8 h-64 animate-pulse flex items-center justify-center text-slate-400 text-sm font-medium">
+      Loading Roles Management...
+    </div>
+  ),
+  ssr: false,
+});
+
 interface LabourGang {
   name: string;
   leader: string;
@@ -94,6 +103,7 @@ export default function HrLabourPage() {
   const { t } = useLanguage();
 
   const [gangs] = useState<LabourGang[]>(INITIAL_GANGS);
+  const [rolesRefreshKey, setRolesRefreshKey] = useState(0);
 
   const totalWorkers = gangs.reduce((sum, g) => sum + g.workers, 0);
   const totalBags = gangs.reduce((sum, g) => sum + g.bags, 0);
@@ -238,8 +248,11 @@ export default function HrLabourPage() {
         </div>
       </div>
 
-      {/* STAFF HIRING & MASTER LIST (live API: /staff/hr/hire-json, /staff/hr/all) */}
-      <HrStaffManagement />
+      {/* STAFF HIRING & MASTER LIST (live API: /staff/hr/hire-json, /staff/hr/all, /staff/hr/roles) */}
+      <HrStaffManagement rolesRefreshKey={rolesRefreshKey} />
+
+      {/* ROLES MANAGEMENT (live API: /staff/hr/roles) */}
+      <HrRolesManagement onRolesChanged={() => setRolesRefreshKey((k) => k + 1)} />
 
       {/* DEPARTMENT & DESIGNATION MASTER (live API: /staff/hr/departments, /staff/hr/designations) */}
       <HrDepartmentsDesignations />

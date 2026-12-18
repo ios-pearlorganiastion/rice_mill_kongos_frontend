@@ -1,11 +1,10 @@
-import axios from 'axios';
 import api from '../lib/axios';
+import { extractApiError } from '../lib/apiHelpers';
 
 /**
  * HR Staff Hiring & Onboarding (v2.0)
  *  - POST  /staff/hr/hire-json                    centralized hiring for every role
  *  - GET   /staff/hr/all                          master staff list (skip, limit, role, search)
- *  - GET   /staff/supervisor[/{id}]               supervisor list / profile
  *  - PATCH /staff/hr/status/{id}                  activate / deactivate ANY staff (is_active)
  *  - GET   /staff/hr/{id}                         staff details
  *  - PATCH /staff/hr/{id}                         update staff (profile, KYC images, bank, dept/desg)
@@ -15,8 +14,6 @@ import api from '../lib/axios';
 export const STAFF_ENDPOINTS = {
   hire: '/staff/hr/hire-json',
   all: '/staff/hr/all',
-  supervisors: '/staff/supervisor',
-  supervisor: (id: number | string) => `/staff/supervisor/${id}`,
   byId: (id: number | string) => `/staff/hr/${id}`,
   status: (id: number | string) => `/staff/hr/status/${id}`,
   mapping: (id: number | string) => `/staff/hr/${id}/mapping`,
@@ -69,13 +66,7 @@ export interface StaffExtraFields {
   designation_name?: string | null;
 }
 
-export type HireRole =
-  | 'supervisor'
-  | 'weighbridge'
-  | 'gate_guard'
-  | 'godown_incharge'
-  | 'checker'
-  | 'accounts';
+export type HireRole = string;
 
 export const HIRE_ROLES: { value: HireRole; label: string }[] = [
   { value: 'supervisor', label: 'Supervisor' },
@@ -179,22 +170,14 @@ export interface MappingPayload {
 }
 
 export function extractStaffError(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    const detail = err.response?.data?.detail;
-    if (typeof detail === 'string') return detail;
-    if (Array.isArray(detail)) {
-      return detail
-        .map((d: { loc?: unknown[]; msg?: string }) =>
-          `${Array.isArray(d.loc) ? d.loc[d.loc.length - 1] + ': ' : ''}${d.msg ?? ''}`,
-        )
-        .join(', ');
-    }
-    if (err.response?.status === 403) return 'You do not have permission to do this.';
-    if (err.response?.status === 401) return 'Session expired. Please login again.';
-    return err.message;
-  }
-  if (err instanceof Error) return err.message;
-  return 'An unexpected error occurred';
+  return extractApiError(err, {
+    includeLoc: 'last',
+    arraySep: ', ',
+    statusMessages: {
+      403: 'You do not have permission to do this.',
+      401: 'Session expired. Please login again.',
+    },
+  });
 }
 
 export const staffService = {
@@ -237,16 +220,6 @@ export const staffService = {
     const data = res.data;
     if (Array.isArray(data)) return { total: data.length, items: data };
     return { total: data?.total ?? data?.items?.length ?? 0, items: data?.items ?? [] };
-  },
-
-  listSupervisors: async (): Promise<HiredStaff[]> => {
-    const res = await api.get<HiredStaff[] | { items: HiredStaff[] }>(STAFF_ENDPOINTS.supervisors);
-    return Array.isArray(res.data) ? res.data : res.data?.items ?? [];
-  },
-
-  getSupervisor: async (id: number | string): Promise<HiredStaff> => {
-    const res = await api.get<HiredStaff>(STAFF_ENDPOINTS.supervisor(id));
-    return res.data;
   },
 
   // PATCH /staff/hr/status/{id}  { is_active } -> works for every role

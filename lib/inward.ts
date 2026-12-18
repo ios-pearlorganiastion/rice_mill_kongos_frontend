@@ -1,37 +1,28 @@
-import axios from 'axios';
+import { extractApiError } from './apiHelpers';
 
 /** Turns FastAPI / axios errors (string or validation array detail) into one readable message. */
 export function extractErrorMessage(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    if (!err.response) return 'Cannot reach the server. Check your connection and try again.';
-    const detail = err.response.data?.detail;
-    if (typeof detail === 'string' && detail.trim()) return detail;
-    if (Array.isArray(detail)) {
-      return detail
-        .map((item: unknown) => {
-          if (typeof item === 'string') return item;
-          if (item && typeof item === 'object') {
-            const { loc, msg } = item as { loc?: unknown[]; msg?: unknown };
-            if (msg !== undefined) {
-              const path = Array.isArray(loc) ? loc.slice(1).join('.') : '';
-              return path ? `${path}: ${String(msg)}` : String(msg);
-            }
-          }
-          return JSON.stringify(item);
-        })
-        .join(' | ');
-    }
-    if (detail && typeof detail === 'object') return JSON.stringify(detail);
-    return err.response.data?.message || err.message || 'Server request failed';
-  }
-  if (err instanceof Error) return err.message;
-  return 'An unexpected error occurred';
+  return extractApiError(err, {
+    fallback: 'Server request failed',
+    includeLoc: 'tail',
+    arraySep: ' | ',
+  });
 }
 
 export function formatDateTime(value?: string | null): string {
   if (!value) return '—';
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
+}
+
+export function splitDateTime(value?: string | null): { date: string; time: string } | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return { date: value, time: '' };
+  return {
+    date: parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+    time: parsed.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+  };
 }
 
 export function formatKg(value?: number | string | null): string {

@@ -1,5 +1,5 @@
-import axios from 'axios';
 import api from '../lib/axios';
+import { cleanObject, extractApiError } from '../lib/apiHelpers';
 
 export interface PunchInPayload {
   method?: string;
@@ -270,25 +270,16 @@ export interface MonthlyStatement {
 
 /** Turns FastAPI/axios errors into the messages the guide asks for (400/401/403/404). */
 export function extractAttendanceError(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    const status = err.response?.status;
-    const detail = err.response?.data?.detail;
-    if (typeof detail === 'string') return detail;
-    if (Array.isArray(detail)) {
-      return detail
-        .map((d: { loc?: unknown[]; msg?: string }) =>
-          `${Array.isArray(d.loc) ? d.loc[d.loc.length - 1] + ': ' : ''}${d.msg ?? ''}`,
-        )
-        .join(', ');
-    }
-    if (status === 401) return 'Session expired. Please login again.';
-    if (status === 403) return 'You do not have HR/Admin permissions.';
-    if (status === 404) return 'Selected employee or shift not found.';
-    if (!err.response) return 'Cannot reach the server. Check your connection.';
-    return err.message;
-  }
-  if (err instanceof Error) return err.message;
-  return 'An unexpected error occurred';
+  return extractApiError(err, {
+    includeLoc: 'last',
+    arraySep: ', ',
+    networkMessage: 'Cannot reach the server. Check your connection.',
+    statusMessages: {
+      401: 'Session expired. Please login again.',
+      403: 'You do not have HR/Admin permissions.',
+      404: 'Selected employee or shift not found.',
+    },
+  });
 }
 
 function getBrowserDeviceMeta(): string {
@@ -393,12 +384,7 @@ export const attendanceService = {
 
   // 2. GET /attendance/hr/records  (empty filters are not sent)
   getHrRecords: async (params: HrRecordsParams = {}): Promise<HrRecordsResponse> => {
-    const clean: Record<string, string | number> = {};
-    (Object.keys(params) as (keyof HrRecordsParams)[]).forEach((k) => {
-      const v = params[k];
-      if (v !== undefined && v !== null && v !== '') clean[k] = v as string | number;
-    });
-    const res = await api.get<HrRecordsResponse>('/attendance/hr/records', { params: clean });
+    const res = await api.get<HrRecordsResponse>('/attendance/hr/records', { params: cleanObject(params) });
     return res.data;
   },
 

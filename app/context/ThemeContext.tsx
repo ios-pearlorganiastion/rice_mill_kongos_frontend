@@ -9,20 +9,6 @@ interface ThemeContextType {
   mode: ThemeMode;
   resolvedMode: 'light' | 'dark';
   setThemeMode: (mode: ThemeMode) => void;
-  currentTheme: {
-    buttonBg: string;
-    name: string;
-    dotColor: string;
-    buttonShadow: string;
-    headingColor: string;
-    inputBg: string;
-    wavePrimary: string;
-    waveSecondary: string;
-    primary: string;
-    lightBg: string;
-    text: string;
-    ring: string;
-  };
   cycleTheme: () => void;
 }
 
@@ -105,21 +91,6 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     handleSetAccent(keys[nextIndex]);
   };
 
-  const currentTheme = {
-    buttonBg: activeAccent.primary,
-    name: activeAccent.label,
-    dotColor: activeAccent.dotColor,
-    buttonShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-    headingColor: '#0f172a',
-    inputBg: '#ffffff',
-    wavePrimary: activeAccent.primary,
-    waveSecondary: activeAccent.lightBg,
-    primary: activeAccent.primary,
-    lightBg: activeAccent.lightBg,
-    text: activeAccent.text,
-    ring: activeAccent.ring,
-  };
-
   return (
     <ThemeContext.Provider
       value={{
@@ -128,7 +99,6 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
         mode,
         resolvedMode,
         setThemeMode: handleSetMode,
-        currentTheme,
         cycleTheme,
       }}
     >

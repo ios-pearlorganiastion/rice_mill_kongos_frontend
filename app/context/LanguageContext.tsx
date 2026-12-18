@@ -1,17 +1,53 @@
 // app/context/LanguageContext.tsx
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo, useCallback, useSyncExternalStore } from "react";
+import React, { createContext, useContext, useEffect, useCallback, useSyncExternalStore } from "react";
 import { LANGUAGES, LanguageOption, translations } from "./translations";
 import uiKeywords from "./ui-keywords.json";
 
 const keywordTranslations: Record<string, Record<string, unknown>> = uiKeywords;
 const uiTextKeyByEnglish = new Map<string, string>();
+const translationCacheByLang = new Map<string, Map<string, string>>();
 
 for (const [key, value] of Object.entries(keywordTranslations.en || {})) {
   if (key.startsWith("ui_") && typeof value === "string") {
     uiTextKeyByEnglish.set(value, key);
   }
+}
+
+function getNestedTranslation(section: string, locale: string, dictionaryKey: string): string | undefined {
+  const localeValues = keywordTranslations[section]?.[locale];
+  if (!localeValues || typeof localeValues !== "object") return undefined;
+  const value = (localeValues as Record<string, unknown>)[dictionaryKey];
+  return typeof value === "string" ? value : undefined;
+}
+
+function resolveTranslation(lang: string, key: string): string {
+  let langCache = translationCacheByLang.get(lang);
+  if (!langCache) {
+    langCache = new Map<string, string>();
+    translationCacheByLang.set(lang, langCache);
+  }
+  const cached = langCache.get(key);
+  if (cached !== undefined) return cached;
+
+  const dictionaryKey = uiTextKeyByEnglish.get(key) || key;
+  const localeValue = keywordTranslations[lang]?.[dictionaryKey];
+  const result =
+    translations[lang]?.[key] ||
+    (typeof localeValue === "string" ? localeValue : undefined) ||
+    getNestedTranslation("auth", lang, dictionaryKey) ||
+    getNestedTranslation("landing", lang, dictionaryKey) ||
+    getNestedTranslation("dashboard", lang, dictionaryKey) ||
+    (keywordTranslations.en?.[dictionaryKey] as string | undefined) ||
+    getNestedTranslation("auth", "en", dictionaryKey) ||
+    getNestedTranslation("landing", "en", dictionaryKey) ||
+    getNestedTranslation("dashboard", "en", dictionaryKey) ||
+    translations["en"]?.[key] ||
+    key;
+
+  langCache.set(key, result);
+  return result;
 }
 
 interface LanguageContextType {
@@ -61,41 +97,8 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
     languageListeners.forEach((listener) => listener());
   };
 
-  const lookupCache = useMemo(() => new Map<string, string>(), [currentLanguage]);
-
   // Translation helper function with memoized cache for instant O(1) lookups
-  const t = useCallback((key: string): string => {
-    const cached = lookupCache.get(key);
-    if (cached !== undefined) return cached;
-
-    const dictionaryKey = uiTextKeyByEnglish.get(key) || key;
-    const localeValue = keywordTranslations[currentLanguage]?.[dictionaryKey];
-    const getNestedTranslation = (
-      section: string,
-      locale = currentLanguage
-    ): string | undefined => {
-      const localeValues = keywordTranslations[section]?.[locale];
-      if (!localeValues || typeof localeValues !== "object") return undefined;
-      const value = (localeValues as Record<string, unknown>)[dictionaryKey];
-      return typeof value === "string" ? value : undefined;
-    };
-    const result = (
-      translations[currentLanguage]?.[key] ||
-      (typeof localeValue === "string" ? localeValue : undefined) ||
-      getNestedTranslation("auth") ||
-      getNestedTranslation("landing") ||
-      getNestedTranslation("dashboard") ||
-      keywordTranslations.en?.[dictionaryKey] as string | undefined ||
-      getNestedTranslation("auth", "en") ||
-      getNestedTranslation("landing", "en") ||
-      getNestedTranslation("dashboard", "en") ||
-      translations["en"]?.[key] ||
-      key
-    );
-
-    lookupCache.set(key, result);
-    return result;
-  }, [currentLanguage, lookupCache]);
+  const t = useCallback((key: string): string => resolveTranslation(currentLanguage, key), [currentLanguage]);
 
   const currentLangInfo =
     LANGUAGES.find((l) => l.code === currentLanguage) || LANGUAGES[0];

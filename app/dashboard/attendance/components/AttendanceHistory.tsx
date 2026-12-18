@@ -6,10 +6,8 @@ import {
   RotateCcw,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Calendar,
   AlertCircle,
-  FileSpreadsheet,
 } from 'lucide-react';
 import {
   formatLocalDate,
@@ -25,7 +23,6 @@ interface AttendanceHistoryProps {
   loading: boolean;
   error: string | null;
   page: number;
-  limit: number;
   hasMore: boolean;
   onNextPage: () => void;
   onPrevPage: () => void;
@@ -37,7 +34,6 @@ export default function AttendanceHistory({
   loading,
   error,
   page,
-  limit,
   hasMore,
   onNextPage,
   onPrevPage,

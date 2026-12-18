@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import InwardTokenSelect from '../../components/InwardTokenSelect';
-import { normalizeUserRole } from '../../../services/authService';
+import { getStoredRole, subscribeToStorage } from '../../../services/authService';
 import {
   inwardSettlementService,
   PAYMENT_MODES,
@@ -51,10 +51,10 @@ import {
 /* Shared bits                                                         */
 /* ------------------------------------------------------------------ */
 const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-600 placeholder:font-normal outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/25 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400';
 const cardClass =
   'rounded-2xl border border-violet-100/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111726]';
-const labelClass = 'mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400';
+const labelClass = 'mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-800 dark:text-slate-200';
 
 type TabId = 'rates' | 'unloading' | 'qc' | 'tare' | 'settlement' | 'all';
 
@@ -76,15 +76,7 @@ const ROLE_TABS: Record<string, TabId[]> = {
   accounts: ['rates', 'unloading', 'settlement', 'all'],
 };
 
-function subscribe(cb: () => void) {
-  window.addEventListener('storage', cb);
-  return () => window.removeEventListener('storage', cb);
-}
-function getRole() {
-  if (typeof window === 'undefined') return '';
-  const raw = localStorage.getItem('user_role') || localStorage.getItem('kognos_role');
-  return normalizeUserRole(raw) || 'owner';
-}
+// Storage helpers imported from authService
 
 function Banner({ kind, children }: { kind: 'error' | 'success'; children: React.ReactNode }) {
   const err = kind === 'error';
@@ -1106,7 +1098,7 @@ function AllInvoicesTab() {
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 export default function InwardSettlementPage() {
-  const role = useSyncExternalStore(subscribe, getRole, () => '');
+  const role = useSyncExternalStore(subscribeToStorage, getStoredRole, () => '');
   const allowed: TabId[] = FULL_ACCESS.includes(role) || !role ? TABS.map((t) => t.id) : ROLE_TABS[role] || [];
   const visibleTabs = TABS.filter((t) => allowed.includes(t.id));
 

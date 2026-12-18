@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Clock, AlertCircle, Coffee, ShieldCheck, UserX } from 'lucide-react';
+import { extractApiError } from '../../../lib/apiHelpers';
 
 /**
  * Format UTC ISO timestamp into local employee time (e.g., "09:05 AM")
@@ -200,28 +201,18 @@ export function getAttendanceStatusConfig(rawStatus?: string | null): StatusBadg
  */
 export function extractErrorMessage(error: unknown): string {
   if (!error) return 'An unexpected error occurred. Please try again.';
-  const err = error as {
-    response?: {
-      data?: {
-        detail?: string | Array<{ msg?: string }>;
-        message?: string;
-      };
-      status?: number;
-    };
-    message?: string;
-  };
-
-  const detail = err.response?.data?.detail;
-  if (typeof detail === 'string') return detail;
-  if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg;
-  if (err.response?.data?.message) return err.response.data.message;
+  const err = error as { message?: string };
   if (err.message?.includes('timeout') || err.message?.includes('Network Error')) {
     return 'Backend server / DevTunnel is unreachable or timed out. Please verify your backend server is running.';
   }
-  if (err.response?.status === 400) return 'Invalid request or already checked in.';
-  if (err.response?.status === 401) return 'Session expired. Please log in again.';
-  if (err.response?.status === 500) return 'Server error. Please try again shortly.';
-  if (err.message) return err.message;
-
-  return 'Failed to complete attendance request. Please check your network connection.';
+  return extractApiError(error, {
+    fallback: 'Failed to complete attendance request. Please check your network connection.',
+    networkMessage: 'Backend server / DevTunnel is unreachable or timed out. Please verify your backend server is running.',
+    includeLoc: false,
+    statusMessages: {
+      400: 'Invalid request or already checked in.',
+      401: 'Session expired. Please log in again.',
+      500: 'Server error. Please try again shortly.',
+    },
+  });
 }

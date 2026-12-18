@@ -5,8 +5,13 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { authService, normalizeUserRole, type UserProfile } from '../../services/authService';
-import attendanceService from '../../services/attendanceService';
+import {
+  authService,
+  getStoredRole,
+  subscribeToStorage,
+  type UserProfile,
+} from '../../services/authService';
+import { AttendanceProvider, useAttendanceContext } from './attendance/AttendanceContext';
 import {
   Home,
   Truck,
@@ -256,27 +261,7 @@ const ROLE_LABELS: Record<string, string> = {
   sales_dispatch: 'Sales & Dispatch',
 };
 
-function subscribeToStorage(onStoreChange: () => void) {
-  window.addEventListener('storage', onStoreChange);
-  return () => window.removeEventListener('storage', onStoreChange);
-}
-
-function getStoredRole() {
-  if (typeof window === 'undefined') return '';
-
-  const storedRole = localStorage.getItem('user_role');
-  if (storedRole) return normalizeUserRole(storedRole);
-
-  const profileStr = localStorage.getItem('user_profile');
-  if (profileStr) {
-    try {
-      const profile = JSON.parse(profileStr);
-      if (profile.role) return normalizeUserRole(profile.role);
-    } catch { }
-  }
-
-  return normalizeUserRole(localStorage.getItem('kognos_role')) || 'owner';
-}
+// Storage helpers imported from authService
 
 function getStoredProfileSnapshot() {
   if (typeof window === 'undefined') return '';
@@ -325,7 +310,7 @@ function decodeNameFromToken(token: string): string {
     );
     const decoded = JSON.parse(jsonPayload);
     return decoded.name || decoded.full_name || decoded.user_name || decoded.username || '';
-  } catch (e) {
+  } catch {
     return '';
   }
 }
@@ -375,16 +360,41 @@ function DashboardLiveClock({ currentLanguage, t }: { currentLanguage: string; t
   }, [currentLanguage]);
 
   return (
-    <p className="text-xs text-slate-400 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 font-medium">
+    <p className="text-xs text-slate-700 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 font-medium">
       <span>{liveDateString || 'Live'}</span>
       <span>·</span>
-      <span className="font-semibold text-slate-600 dark:text-slate-300">{t(currentShift)}</span>
+      <span className="font-bold text-slate-950 dark:text-slate-200">{t(currentShift)}</span>
       <span>·</span>
-      <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+      <span className="flex items-center gap-1 text-slate-700 dark:text-slate-400">
         <Clock className="w-3 h-3 text-emerald-500 inline" />
         {t('updated')} {liveTimeString}
       </span>
     </p>
+  );
+}
+
+function HeaderDutyPill() {
+  const { data } = useAttendanceContext();
+  const dutyStatus = data?.status || 'NOT_CHECKED_IN';
+  const isOnDuty = dutyStatus === 'ON_DUTY';
+
+  return (
+    <Link
+      href="/dashboard/attendance"
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all shadow-2xs ${
+        isOnDuty
+          ? 'border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
+          : 'border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100'
+      }`}
+      title={
+        isOnDuty
+          ? 'Currently ON DUTY • Tap to manage or Punch Out'
+          : 'Currently Punched Out • Tap to Punch In'
+      }
+    >
+      <span className={`w-2 h-2 rounded-full ${isOnDuty ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+      <span>{isOnDuty ? 'On Duty' : 'Punch In'}</span>
+    </Link>
   );
 }
 
@@ -411,43 +421,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showProfilePopup, setShowProfilePopup] = useState(false);
-  const [isAuthChecking, setIsAuthChecking] = useState(true);
-  const [dutyStatus, setDutyStatus] = useState<string>('NOT_CHECKED_IN');
-
-  useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token')?.trim() : null;
-    if (!token || pathname === '/dashboard/attendance') return;
-
-    let isMounted = true;
-    const fetchDuty = async () => {
-      try {
-        const res = await attendanceService.getMyStatus();
-        if (isMounted && res?.status) {
-          setDutyStatus(res.status);
-        }
-      } catch { }
-    };
-
-    fetchDuty();
-    return () => {
-      isMounted = false;
-    };
-  }, [pathname]);
+  const hasToken = useSyncExternalStore<boolean | null>(
+    subscribeToStorage,
+    () => Boolean(localStorage.getItem('access_token')?.trim()),
+    () => null
+  );
+  const isAuthChecking = hasToken !== true;
 
   const userName = userProfile.name || userProfile.full_name || 'User';
 
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token')?.trim() : null;
-    if (!token) {
+    if (hasToken === false) {
       router.replace('/login');
-    } else {
-      setIsAuthChecking(false);
     }
-  }, [router]);
-
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [pathname]);
+  }, [hasToken, router]);
 
   const handleConfirmLogout = () => {
     authService.logout();
@@ -458,13 +445,31 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const allItems = useMemo(() => NAV_GROUPS.flatMap((g) => g.items), []);
   const visibleNavGroups = useMemo(() => {
     if (normalizedRole === 'owner') return NAV_GROUPS;
-    const roleKeys = ROLE_NAV_KEYS[normalizedRole] || ['overview'];
+    const roleKeys = ROLE_NAV_KEYS[normalizedRole] || ['overview', 'appointments'];
     const visibleNavKeys = Array.from(new Set([...roleKeys, 'attendance']));
     return NAV_GROUPS.map((group) => ({
       ...group,
       items: group.items.filter((item) => visibleNavKeys.includes(item.key)),
     })).filter((group) => group.items.length > 0);
   }, [normalizedRole]);
+
+  const isRouteAllowed = useMemo(() => {
+    if (!normalizedRole || normalizedRole === 'owner') return true;
+    if (pathname === '/dashboard' || pathname === '/dashboard/settings' || pathname.startsWith('/dashboard/attendance')) {
+      return true;
+    }
+    return visibleNavGroups.some((group) =>
+      group.items.some((item) =>
+        item.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.href)
+      )
+    );
+  }, [normalizedRole, pathname, visibleNavGroups]);
+
+  useEffect(() => {
+    if (hasToken === true && !isRouteAllowed) {
+      router.replace('/dashboard');
+    }
+  }, [hasToken, isRouteAllowed, router]);
   const activeItem =
     allItems.find((item) =>
       item.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.href)
@@ -483,7 +488,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       ? normalizedRole.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
       : 'Owner');
 
-  if (isAuthChecking) {
+  if (isAuthChecking || !isRouteAllowed) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-[#f7f5ff] dark:bg-[#0b0f19]">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-teal-600 border-t-transparent" />
@@ -492,6 +497,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
+    <AttendanceProvider>
     <div
       className={`h-screen w-screen flex overflow-hidden font-sans transition-colors duration-200 ${resolvedMode === 'dark' ? 'dark bg-[#0b0f19] text-slate-100' : 'bg-[#f7f5ff] text-slate-800'
         }`}
@@ -560,6 +566,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     <Link
                       key={item.href}
                       href={item.href}
+                      onClick={() => setSidebarOpen(false)}
                       className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${isActive
                         ? 'font-bold shadow-2xs'
                         : 'text-slate-600 dark:text-slate-300 hover:bg-violet-50/60 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
@@ -591,6 +598,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="p-3 border-t border-violet-100/90 dark:border-slate-800/80 space-y-2 shrink-0 bg-white dark:bg-[#111726]">
           <Link
             href="/dashboard/settings"
+            onClick={() => setSidebarOpen(false)}
             className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${pathname === '/dashboard/settings'
               ? 'font-bold shadow-2xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-violet-50/60 dark:hover:bg-slate-800'
@@ -625,10 +633,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {userInitials}
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate capitalize">
+                <div className="text-xs font-bold text-slate-950 dark:text-slate-200 truncate capitalize">
                   {userName || 'Mill Owner'}
                 </div>
-                <div className="text-[10px] text-slate-400 capitalize truncate">
+                <div className="text-[10px] font-semibold text-slate-600 dark:text-slate-400 capitalize truncate">
                   {userRole || 'Owner'}
                 </div>
               </div>
@@ -668,24 +676,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           <div className="flex items-center gap-2.5 sm:gap-3">
             {/* Quick Header Punch In / Punch Out Button */}
-            <Link
-              href="/dashboard/attendance"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-2xs ${dutyStatus === 'ON_DUTY'
-                ? 'border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 hover:bg-rose-100'
-                : 'border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
-                }`}
-              title={
-                dutyStatus === 'ON_DUTY'
-                  ? 'Currently ON DUTY • Tap to view or Punch Out'
-                  : 'Currently Punched Out • Tap to Punch In'
-              }
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${dutyStatus === 'ON_DUTY' ? 'bg-rose-500 animate-ping' : 'bg-emerald-500'
-                  }`}
-              />
-              <span>{dutyStatus === 'ON_DUTY' ? 'Punch Out' : 'Punch In'}</span>
-            </Link>
+            <HeaderDutyPill />
 
             <button
               type="button"
@@ -827,5 +818,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       )}
     </div>
+    </AttendanceProvider>
   );
 }

@@ -1,4 +1,5 @@
 import api from '../lib/axios';
+import { cleanObject, extractApiError } from '../lib/apiHelpers';
 
 /**
  * Appointments & Meetings Module (12 endpoints)
@@ -118,25 +119,10 @@ export interface AdminAppointmentFilters {
 
 /** Backend always sends FastAPI `{ detail }` (string, or a list for 422 validation errors). */
 export function extractAppointmentError(err: unknown, fallback = 'Something went wrong'): string {
-  const e = err as {
-    response?: { data?: { detail?: unknown } };
-    message?: string;
-  };
-  const detail = e?.response?.data?.detail;
-  if (typeof detail === 'string' && detail) return detail;
-  if (Array.isArray(detail)) {
-    const msg = detail
-      .map((d) => (d && typeof d === 'object' && 'msg' in d ? String((d as { msg: unknown }).msg) : ''))
-      .filter(Boolean)
-      .join(', ');
-    if (msg) return msg;
-  }
-  return e?.message || fallback;
+  return extractApiError(err, { fallback, includeLoc: false, arraySep: ', ' });
 }
 
-/** Strip empty optional values so we never send "" / undefined fields. */
-const clean = <T extends object>(o: T): T =>
-  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== null)) as T;
+const clean = cleanObject;
 
 export const appointmentService = {
   // ---- Staff & general

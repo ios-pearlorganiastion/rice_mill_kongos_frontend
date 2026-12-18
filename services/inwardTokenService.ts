@@ -1,4 +1,5 @@
 import api from '../lib/axios';
+import { cleanObject } from '../lib/apiHelpers';
 
 /** Item returned by GET /inward/tokens and GET /inward/godown-unloading/tokens */
 export interface InwardTokenItem {
@@ -37,7 +38,7 @@ export const inwardTokenService = {
         include_cancelled: false,
         skip: 0,
         limit: 100,
-        ...clean(params),
+        ...cleanObject(params),
       },
     });
     return res.data;
@@ -51,18 +52,9 @@ export const inwardTokenService = {
         include_cancelled: false,
         skip: 0,
         limit: 100,
-        ...clean(params),
+        ...cleanObject(params),
       },
     });
     return res.data;
   },
 };
-
-function clean(p: InwardTokenParams): Record<string, string | number | boolean> {
-  const out: Record<string, string | number | boolean> = {};
-  (Object.keys(p) as (keyof InwardTokenParams)[]).forEach((k) => {
-    const v = p[k];
-    if (v !== undefined && v !== null && v !== '') out[k] = v;
-  });
-  return out;
-}

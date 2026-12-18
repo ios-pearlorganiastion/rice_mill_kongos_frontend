@@ -1,14 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useTheme } from '../../context/ThemeContext';
+import { subscribeToStorage } from '../../../services/authService';
 import { useAttendance } from './useAttendance';
+import { useAttendanceContext } from './AttendanceContext';
 import AttendanceDashboardCard from './components/AttendanceDashboardCard';
 import {
+  CalendarDays,
+  List,
   RotateCcw,
   UserCheck,
-  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 
@@ -27,16 +30,43 @@ const AttendanceHistory = dynamic(() => import('./components/AttendanceHistory')
   ssr: false,
 });
 
+const AttendanceCalendar = dynamic(() => import('./components/AttendanceCalendar'), {
+  loading: () => (
+    <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-6 h-96 animate-pulse" />
+  ),
+  ssr: false,
+});
+
+function getStoredEmployeeSnapshot(): string {
+  if (typeof window === 'undefined') return '';
+  let name = '';
+  let role = '';
+  let mobile = '';
+  try {
+    const p = JSON.parse(localStorage.getItem('user_profile') || '{}') as {
+      name?: string;
+      full_name?: string;
+      role?: string;
+      mobile?: string;
+    };
+    name = p.name || p.full_name || '';
+    role = p.role || '';
+    mobile = p.mobile || '';
+  } catch {}
+  return JSON.stringify({
+    name: name || localStorage.getItem('kognos_user') || '',
+    role: role || localStorage.getItem('user_role') || '',
+    mobile: mobile || localStorage.getItem('user_mobile') || '',
+  });
+}
+
 export default function AttendancePage() {
   const { accent } = useTheme();
+  const { refresh: refreshDashboard, loading: dashboardLoading } = useAttendanceContext();
+  const [viewMode, setViewMode] = useState<'calendar' | 'table'>('calendar');
+  const [calendarRefreshSignal, setCalendarRefreshSignal] = useState(0);
 
   const {
-    statusData,
-    statusLoading,
-    lastRecord,
-    punchInLoading,
-    punchOutLoading,
-
     selectedMonth,
     selectedYear,
     summary,
@@ -48,7 +78,6 @@ export default function AttendancePage() {
     historyLoading,
     historyError,
     page,
-    limit,
     hasMore,
     nextPage,
     prevPage,
@@ -58,11 +87,20 @@ export default function AttendancePage() {
     refreshAll,
   } = useAttendance();
 
-  // Extract user info from attendance record if available
-  const activeRecord = statusData?.attendance_record || lastRecord;
-  const userName = activeRecord?.user_name || 'Logged-in Employee';
-  const userRole = activeRecord?.user_role || '';
-  const userMobile = activeRecord?.user_mobile || '';
+  const storedSnapshot = useSyncExternalStore(subscribeToStorage, getStoredEmployeeSnapshot, () => '');
+  const stored = useMemo(() => {
+    if (!storedSnapshot) return { name: '', role: '', mobile: '' };
+    try {
+      return JSON.parse(storedSnapshot) as { name: string; role: string; mobile: string };
+    } catch {
+      return { name: '', role: '', mobile: '' };
+    }
+  }, [storedSnapshot]);
+
+  const latestRecord = history[0];
+  const userName = latestRecord?.user_name || stored.name || 'Logged-in Employee';
+  const userRole = (latestRecord?.user_role || stored.role || '').replace(/_/g, ' ');
+  const userMobile = latestRecord?.user_mobile || stored.mobile || '';
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -106,12 +144,16 @@ export default function AttendancePage() {
 
           <button
             type="button"
-            onClick={refreshAll}
-            disabled={statusLoading || punchInLoading || punchOutLoading}
+            onClick={() => {
+              void refreshDashboard();
+              void refreshAll();
+              setCalendarRefreshSignal((n) => n + 1);
+            }}
+            disabled={dashboardLoading || summaryLoading || historyLoading}
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111726] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shadow-2xs cursor-pointer disabled:opacity-50"
             title="Refresh All Attendance Data"
           >
-            <RotateCcw className={`w-3.5 h-3.5 ${statusLoading ? 'animate-spin' : ''}`} />
+            <RotateCcw className={`w-3.5 h-3.5 ${dashboardLoading || summaryLoading || historyLoading ? 'animate-spin' : ''}`} />
             <span>Sync</span>
           </button>
         </div>
@@ -122,6 +164,7 @@ export default function AttendancePage() {
         onChanged={() => {
           void refreshSummary();
           void refreshHistory();
+          setCalendarRefreshSignal((n) => n + 1);
         }}
       />
 
@@ -136,18 +179,60 @@ export default function AttendancePage() {
         onRefresh={refreshSummary}
       />
 
-      {/* 3. Personal Attendance History Logs */}
-      <AttendanceHistory
-        history={history}
-        loading={historyLoading}
-        error={historyError}
-        page={page}
-        limit={limit}
-        hasMore={hasMore}
-        onNextPage={nextPage}
-        onPrevPage={prevPage}
-        onRefresh={refreshHistory}
-      />
+      {/* 3. View Switcher + Monthly Calendar / Table Logs */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200">Attendance Logs</h2>
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs font-semibold shadow-2xs dark:border-slate-800 dark:bg-[#111726]">
+            <button
+              type="button"
+              onClick={() => setViewMode('calendar')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition cursor-pointer ${
+                viewMode === 'calendar'
+                  ? 'text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+              style={viewMode === 'calendar' ? { backgroundColor: accent.primary } : undefined}
+            >
+              <CalendarDays className="h-3.5 w-3.5" />
+              Calendar
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition cursor-pointer ${
+                viewMode === 'table'
+                  ? 'text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+              style={viewMode === 'table' ? { backgroundColor: accent.primary } : undefined}
+            >
+              <List className="h-3.5 w-3.5" />
+              Table
+            </button>
+          </div>
+        </div>
+
+        {viewMode === 'calendar' ? (
+          <AttendanceCalendar
+            selectedMonth={selectedMonth}
+            selectedYear={selectedYear}
+            onMonthYearChange={changeMonthYear}
+            refreshSignal={calendarRefreshSignal}
+          />
+        ) : (
+          <AttendanceHistory
+            history={history}
+            loading={historyLoading}
+            error={historyError}
+            page={page}
+            hasMore={hasMore}
+            onNextPage={nextPage}
+            onPrevPage={prevPage}
+            onRefresh={refreshHistory}
+          />
+        )}
+      </div>
     </div>
   );
 }

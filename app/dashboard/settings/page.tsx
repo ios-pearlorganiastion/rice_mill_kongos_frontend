@@ -1,55 +1,67 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { ACCENT_PRESETS, AccentColorKey } from '../../themeConfig';
 import { Check } from 'lucide-react';
-import { authService } from '../../../services/authService';
+import { authService, subscribeToStorage } from '../../../services/authService';
 
 const LanguageSelector = dynamic(() => import('../../components/LanguageSelector'), {
   ssr: false,
 });
+
+function getStoredAccountSnapshot(): string {
+  if (typeof window === 'undefined') return '';
+
+  const profileStr = localStorage.getItem('user_profile');
+  const storedUser = localStorage.getItem('kognos_user');
+  const storedRole = localStorage.getItem('user_role');
+
+  let detectedName = '';
+  let detectedRole = '';
+  let detectedMobile = '+91 98765 43210';
+
+  if (profileStr) {
+    try {
+      const parsed = JSON.parse(profileStr) as {
+        name?: string;
+        full_name?: string;
+        role?: string;
+        mobile?: string;
+      };
+      detectedName = parsed.name || parsed.full_name || '';
+      detectedRole = parsed.role || '';
+      if (parsed.mobile) detectedMobile = parsed.mobile.startsWith('+') ? parsed.mobile : `+91 ${parsed.mobile}`;
+    } catch {}
+  }
+
+  if (!detectedName && storedUser) detectedName = storedUser;
+  if (!detectedRole && storedRole) detectedRole = storedRole;
+
+  return JSON.stringify({
+    name: detectedName || 'Mill Owner',
+    role: detectedRole ? detectedRole.replace(/_/g, ' ') : 'Owner',
+    mobile: detectedMobile,
+  });
+}
 
 export default function SettingsPage() {
   const router = useRouter();
   const { accent, setAccentColor, mode, setThemeMode } = useTheme();
   const { t } = useLanguage();
 
-  const [userName, setUserName] = useState('');
-  const [userRole, setUserRole] = useState('');
-  const [userMobile, setUserMobile] = useState('');
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    // Backend se aaya hua dynamic profile read karein
-    const profileStr = localStorage.getItem('user_profile');
-    const storedUser = localStorage.getItem('kognos_user');
-    const storedRole = localStorage.getItem('user_role');
-
-    let detectedName = '';
-    let detectedRole = '';
-    let detectedMobile = '+91 98765 43210';
-
-    if (profileStr) {
-      try {
-        const parsed = JSON.parse(profileStr);
-        detectedName = parsed.name || parsed.full_name || '';
-        detectedRole = parsed.role || '';
-        if (parsed.mobile) detectedMobile = parsed.mobile.startsWith('+') ? parsed.mobile : `+91 ${parsed.mobile}`;
-      } catch {}
+  const accountSnapshot = useSyncExternalStore(subscribeToStorage, getStoredAccountSnapshot, () => '');
+  const { name: userName, role: userRole, mobile: userMobile } = useMemo(() => {
+    if (!accountSnapshot) return { name: 'Mill Owner', role: 'Owner', mobile: '+91 98765 43210' };
+    try {
+      return JSON.parse(accountSnapshot) as { name: string; role: string; mobile: string };
+    } catch {
+      return { name: 'Mill Owner', role: 'Owner', mobile: '+91 98765 43210' };
     }
-
-    if (!detectedName && storedUser) detectedName = storedUser;
-    if (!detectedRole && storedRole) detectedRole = storedRole;
-
-    setUserName(detectedName || 'Mill Owner');
-    setUserRole(detectedRole ? detectedRole.replace(/_/g, ' ') : 'Owner');
-    setUserMobile(detectedMobile);
-  }, []);
+  }, [accountSnapshot]);
 
   const accentKeys: AccentColorKey[] = ['lavender', 'blue', 'teal', 'ochre', 'graphite', 'green'];
 

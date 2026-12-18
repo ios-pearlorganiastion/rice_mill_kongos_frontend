@@ -41,8 +41,8 @@ import { ConfirmDialog } from './hr/HrUi';
 /* ----------------------------- helpers ----------------------------- */
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500/40';
-const labelCls = 'block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5';
+  'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-950 dark:text-white placeholder:text-slate-600 placeholder:font-normal dark:placeholder:text-slate-400 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/30';
+const labelCls = 'block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5';
 const cardCls =
   'bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 shadow-xs';
 
@@ -1205,9 +1205,9 @@ function ShiftsTab({
 /* ----------------------------- 4. MONTHLY STATEMENT ----------------------------- */
 
 function StatementTab({ onToast }: { onToast: (t: 'success' | 'error', text: string) => void }) {
-  const now = new Date();
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [year, setYear] = useState(now.getFullYear());
+  const [initialDate] = useState(() => new Date());
+  const [month, setMonth] = useState(() => initialDate.getMonth() + 1);
+  const [year, setYear] = useState(() => initialDate.getFullYear());
   const [title, setTitle] = useState('');
   const [titleTouched, setTitleTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1216,7 +1216,8 @@ function StatementTab({ onToast }: { onToast: (t: 'success' | 'error', text: str
 
   const defaultTitle = `${MONTHS[month - 1]} ${year} Attendance Statement`;
   const shownTitle = titleTouched ? title : defaultTitle;
-  const years = useMemo(() => Array.from({ length: 5 }, (_, i) => now.getFullYear() - 2 + i), [now]);
+  const currentYear = initialDate.getFullYear();
+  const years = useMemo(() => Array.from({ length: 5 }, (_, i) => currentYear - 2 + i), [currentYear]);
 
   const generate = async () => {
     setBusy(true);

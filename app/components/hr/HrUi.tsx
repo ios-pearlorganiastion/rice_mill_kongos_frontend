@@ -7,8 +7,8 @@ import { fileToDataUrl, validateImageFile } from '../../../services/staffService
 /* Shared building blocks for the HR screens (staff, departments, shifts). */
 
 export const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500/40 disabled:opacity-50 disabled:cursor-not-allowed';
-export const labelCls = 'block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5';
+  'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-950 dark:text-white placeholder:text-slate-600 placeholder:font-normal dark:placeholder:text-slate-400 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/30 disabled:opacity-60 disabled:cursor-not-allowed';
+export const labelCls = 'block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5';
 export const cardCls =
   'bg-white dark:bg-[#111726] rounded-2xl border border-violet-100/90 dark:border-slate-800 shadow-xs';
 export const ghostBtnCls =

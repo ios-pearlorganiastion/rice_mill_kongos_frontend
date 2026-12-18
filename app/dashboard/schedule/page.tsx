@@ -9,13 +9,9 @@ import {
   Truck,
   ArrowDownLeft,
   Coins,
-  HardHat,
-  Cog,
   Plus,
   Clock,
-  CheckCircle2,
   X,
-  Filter,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -545,7 +541,7 @@ export default function OperationsSchedulePage() {
                   {t('ui_b25efa059c39')}</label>
                 <select
                   value={newEventCategory}
-                  onChange={(e) => setNewEventCategory(e.target.value as any)}
+                  onChange={(e) => setNewEventCategory(e.target.value as MillEvent['category'])}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-white outline-none"
                 >
                   <option value="dispatch">{t('ui_05dda150446c')}</option>

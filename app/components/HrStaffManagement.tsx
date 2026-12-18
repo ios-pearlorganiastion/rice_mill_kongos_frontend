@@ -24,7 +24,7 @@ import {
   type StaffListItem,
   type UpdateStaffPayload,
 } from '../../services/staffService';
-import { hrMasterService, type Department, type Designation } from '../../services/hrMasterService';
+import { hrMasterService, type Department, type Designation, type HrRole } from '../../services/hrMasterService';
 import {
   ConfirmDialog,
   DocThumb,
@@ -157,7 +157,7 @@ function DeptDesgSelect({
   );
 }
 
-export default function HrStaffManagement() {
+export default function HrStaffManagement({ rolesRefreshKey = 0 }: { rolesRefreshKey?: number }) {
   const { accent } = useTheme();
   const primary = accent?.primary || '#0d9488';
   const { toast, setToast } = useToast();
@@ -175,6 +175,7 @@ export default function HrStaffManagement() {
   const [busyId, setBusyId] = useState<number | null>(null);
 
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [roles, setRoles] = useState<HrRole[]>([]);
 
   const [formMode, setFormMode] = useState<'hire' | 'edit' | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
@@ -194,7 +195,7 @@ export default function HrStaffManagement() {
     return () => clearTimeout(id);
   }, [searchInput]);
 
-  // Active departments feed the filter bar and both forms (auto-seeded by the backend)
+  // Active departments & roles feed the filters and hire/edit forms (auto-seeded by backend)
   const loadDepartments = useCallback(async () => {
     try {
       setDepartments(await hrMasterService.listDepartments(true));
@@ -203,10 +204,24 @@ export default function HrStaffManagement() {
     }
   }, []);
 
+  const loadRoles = useCallback(async () => {
+    try {
+      // GET /staff/hr/roles auto-seeds the 11 built-in roles (including supervisor)
+      setRoles(await hrMasterService.listRoles());
+    } catch {
+      setRoles([]);
+    }
+  }, []);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadDepartments();
   }, [loadDepartments]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadRoles();
+  }, [loadRoles, rolesRefreshKey]);
 
   // Designation filter options follow the selected department filter
   const [filterDesgs, setFilterDesgs] = useState<Designation[]>([]);
@@ -291,6 +306,12 @@ export default function HrStaffManagement() {
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const hasFilters = !!(roleFilter || deptFilter !== '' || desgFilter !== '' || searchInput);
+  const hireRoleOptions = React.useMemo(() => {
+    const dynamic = roles
+      .filter((r) => r.name !== 'owner' && r.name !== 'admin')
+      .map((r) => ({ value: r.name, label: r.display_name || r.name }));
+    return dynamic.length > 0 ? dynamic : HIRE_ROLES;
+  }, [roles]);
 
   return (
     <div className={`${cardCls} p-6 space-y-4 transition-colors`}>
@@ -309,6 +330,7 @@ export default function HrStaffManagement() {
             onClick={() => {
               setEditId(null);
               setFormMode('hire');
+              void loadRoles();
             }}
             className="px-4 py-2 rounded-xl text-white text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer active:scale-95 transition-transform"
             style={{ backgroundColor: primary }}
@@ -335,7 +357,7 @@ export default function HrStaffManagement() {
         </div>
         <select value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(0); }} className={`${inputCls} font-semibold`}>
           <option value="">All roles</option>
-          {HIRE_ROLES.map((r) => (
+          {hireRoleOptions.map((r) => (
             <option key={r.value} value={r.value}>{r.label}</option>
           ))}
         </select>
@@ -495,6 +517,7 @@ export default function HrStaffManagement() {
           mode={formMode}
           staffId={editId}
           departments={departments}
+          roleOptions={hireRoleOptions}
           primary={primary}
           onClose={() => setFormMode(null)}
           onSaved={async (msg) => {
@@ -618,6 +641,7 @@ function StaffFormModal({
   mode,
   staffId,
   departments,
+  roleOptions,
   primary,
   onClose,
   onSaved,
@@ -625,12 +649,16 @@ function StaffFormModal({
   mode: 'hire' | 'edit';
   staffId: number | null;
   departments: Department[];
+  roleOptions: { value: HireRole; label: string }[];
   primary: string;
   onClose: () => void;
   onSaved: (msg: string) => void;
 }) {
   const isEdit = mode === 'edit';
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [form, setForm] = useState<FormState>(() => ({
+    ...EMPTY_FORM,
+    role: roleOptions.find((r) => r.value === 'supervisor')?.value || roleOptions[0]?.value || 'supervisor',
+  }));
   const [original, setOriginal] = useState<StaffDetail | null>(null);
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
@@ -719,7 +747,7 @@ function StaffFormModal({
           department_id: num(form.department_id),
           designation_id: num(form.designation_id),
         });
-        onSaved(`${hired.name} hired as ${hired.role_display || hired.role}. They can login with mobile OTP.`);
+        onSaved(`${hired.name} hired as ${hired.role_display || hired.role}.`);
         return;
       }
 
@@ -772,7 +800,7 @@ function StaffFormModal({
   return (
     <Modal
       title={isEdit ? 'Edit staff' : 'Hire new staff'}
-      subtitle={isEdit ? 'Only changed fields are sent. Replacing an image removes the old one.' : 'The staff member logs in with mobile OTP.'}
+      subtitle={isEdit ? 'Only changed fields are sent. Replacing an image removes the old one.' : 'Fill in basic details, optional bank details, and KYC documents.'}
       onClose={onClose}
       size="lg"
     >
@@ -787,7 +815,7 @@ function StaffFormModal({
             {!isEdit && (
               <Field label="Role *">
                 <select value={form.role} onChange={(e) => set('role', e.target.value as HireRole)} className={`${inputCls} font-semibold`}>
-                  {HIRE_ROLES.map((r) => (
+                  {roleOptions.map((r) => (
                     <option key={r.value} value={r.value}>{r.label}</option>
                   ))}
                 </select>
@@ -816,7 +844,7 @@ function StaffFormModal({
               </Field>
             </div>
             <div className="sm:col-span-2">
-              <Field label={isEdit ? 'New password (optional)' : 'Password (optional)'} hint={isEdit ? 'Leave blank to keep the current password.' : 'Leave blank if the staff member will only use mobile OTP.'}>
+              <Field label={isEdit ? 'New password (optional)' : 'Password (optional)'} hint={isEdit ? 'Leave blank to keep the current password.' : 'Leave blank if not setting an initial password now.'}>
                 <input type="password" autoComplete="new-password" value={form.password} onChange={(e) => set('password', e.target.value)} className={inputCls} />
               </Field>
             </div>

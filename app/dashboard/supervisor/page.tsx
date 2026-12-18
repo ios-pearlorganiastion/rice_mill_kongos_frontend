@@ -10,10 +10,10 @@ import InwardStatusBadge from '../../components/InwardStatusBadge';
 import SupervisorDashboardCards from '../../components/SupervisorDashboardCards';
 
 const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-600 placeholder:font-normal outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/25 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400';
 
 export default function SupervisorMandiPage() {
-  const { currentTheme } = useTheme();
+  const { accent } = useTheme();
 
   const [token, setToken] = useState('');
   const [mandiName, setMandiName] = useState('');
@@ -96,7 +96,7 @@ export default function SupervisorMandiPage() {
         <div className="flex flex-wrap items-center gap-2">
           <span
             className="rounded-md px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white"
-            style={{ backgroundColor: currentTheme.buttonBg }}
+            style={{ backgroundColor: accent.primary }}
           >
             Step 3 · Supervisor
           </span>
@@ -157,7 +157,7 @@ export default function SupervisorMandiPage() {
               type="submit"
               disabled={isSubmitting || !token.trim() || !mandiName.trim()}
               className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-              style={{ backgroundColor: currentTheme.buttonBg }}
+              style={{ backgroundColor: accent.primary }}
             >
               {isSubmitting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
               {isSubmitting ? 'Saving…' : 'Save mandi name'}

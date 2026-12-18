@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Truck, Scale, Clock, CheckCircle2, Search, Printer, RefreshCw, X, Pencil, Trash2, Activity, Package } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 import {
   weighbridgeService,
   canModifyInward,
@@ -39,9 +40,10 @@ const INITIAL_FORM = {
 };
 
 const inputClass =
-  'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+  'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-600 placeholder:font-normal outline-none transition-colors focus:border-teal-600 focus:ring-2 focus:ring-teal-500/25 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400';
 
 export default function WeighbridgePage() {
+  const { accent } = useTheme();
   const [form, setForm] = useState(INITIAL_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -73,7 +75,8 @@ export default function WeighbridgePage() {
   }, []);
 
   useEffect(() => {
-    void loadDashboard();
+    const timer = window.setTimeout(() => void loadDashboard(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadDashboard]);
 
   const loadTrucks = useCallback(async () => {
@@ -181,100 +184,98 @@ export default function WeighbridgePage() {
   );
 
   const isGovernment = form.procurement_channel === 'Government';
+  const parsedGross = Number(form.gross_weight);
+  const grossMtPreview =
+    form.gross_weight.trim() !== '' && Number.isFinite(parsedGross) && parsedGross > 0
+      ? `${(parsedGross / 1000).toFixed(2)} MT`
+      : null;
 
   return (
-    <div className="w-full space-y-6 animate-in fade-in duration-200">
-      {/* Weighbridge operator dashboard (GET /staff/weighbridge/dashboard) */}
+    <div className="max-w-7xl space-y-6 animate-in fade-in duration-200">
+      {/* Weighbridge operator KPI strip (GET /staff/weighbridge/dashboard) */}
       {dashboard && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
             {
-              label: 'Total completed weighments',
+              label: 'Completed weighments',
               value: dashboard.total_completed_weighments,
               sub: `Today: ${dashboard.today_completed_weighments}`,
               icon: Activity,
-              color: 'bg-teal-50 text-teal-600 dark:bg-teal-950/50',
+              color: 'bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-400',
             },
             {
               label: 'My completed',
               value: dashboard.my_completed_weighments,
               sub: `My today: ${dashboard.my_today_completed_weighments}`,
               icon: CheckCircle2,
-              color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50',
+              color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
             },
             {
               label: 'Pending tare queue',
               value: dashboard.pending_tare_count,
-              sub: 'Trucks awaiting empty weighment',
+              sub: 'Awaiting empty weighment',
               icon: Clock,
-              color: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50',
+              color: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
             },
             {
               label: 'Net material weighed',
               value: `${dashboard.total_net_weight_mt} MT`,
               sub: `Today: ${dashboard.today_net_weight_mt} MT`,
               icon: Package,
-              color: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50',
+              color: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400',
             },
           ].map(({ label, value, sub, icon: Icon, color }) => (
             <div
               key={label}
-              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
             >
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-slate-700 dark:text-slate-300">{label}</p>
+                <p className="mt-1 text-2xl font-black tabular-nums tracking-tight text-slate-950 dark:text-white">{value}</p>
+                <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600 dark:text-slate-400">{sub}</p>
+              </div>
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${color}`}>
                 <Icon className="h-5 w-5" />
               </span>
-              <div className="min-w-0">
-                <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
-                <p className="text-xl font-black text-slate-900 dark:text-white">{value}</p>
-                <p className="truncate text-[10px] text-slate-400">{sub}</p>
-              </div>
             </div>
           ))}
         </div>
       )}
       {!dashboard && dashboardError && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
           Dashboard stats unavailable: {dashboardError}
         </p>
       )}
 
       {notice && (
-        <div role="status" className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 print:hidden">
+        <div role="status" className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 print:hidden">
           <span>{notice}</span>
-          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="rounded p-1 hover:bg-emerald-100">
+          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="rounded p-1 hover:bg-emerald-100 cursor-pointer">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
-      {/* KPI strip */}
-      <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-4 lg:divide-y-0">
-        {[
-          { label: 'Total trucks', value: total, icon: Truck, color: 'bg-sky-50 text-sky-600 dark:bg-sky-950/50' },
-          { label: 'Awaiting gate entry', value: counts.registered, icon: Clock, color: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50' },
-          { label: 'Inside mill', value: counts.gate, icon: Scale, color: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50' },
-          { label: 'Mandi updated', value: counts.supervisor, icon: CheckCircle2, color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50' },
-        ].map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="flex items-center gap-3 p-4">
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${color}`}>
-              <Icon className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
-              <p className="text-lg font-bold text-slate-900 dark:text-white">{value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* Step 1: registration + gross weight */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-        <div className="mb-5">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">Step 1 · Truck registration &amp; gross weight</h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Register the arriving truck and record its loaded (gross) weight. The gate token and gross slip are generated automatically.
-          </p>
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white"
+                style={{ backgroundColor: accent.primary }}
+              >
+                <Truck className="h-3 w-3" /> Step 1 · Weighbridge
+              </span>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Truck registration &amp; gross weight</h2>
+            </div>
+            <p className="mt-1 text-xs font-medium text-slate-700 dark:text-slate-400">
+              Register the arriving truck and record its loaded (gross) weight. Gate token and gross slip generate automatically.
+            </p>
+          </div>
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            Total on register: <strong className="font-mono text-slate-950 dark:text-white">{total}</strong>
+          </span>
         </div>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -287,7 +288,7 @@ export default function WeighbridgePage() {
               onChange={(e) => setField('vehicle_number', e.target.value)}
               disabled={isSubmitting}
               placeholder="e.g. UP32AB1234"
-              className={`${inputClass} font-mono uppercase`}
+              className={`${inputClass} font-mono font-semibold uppercase placeholder:font-normal placeholder:normal-case`}
             />
           </label>
           <label className="space-y-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -348,7 +349,14 @@ export default function WeighbridgePage() {
             </select>
           </label>
           <label className="space-y-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Gross weight (kg) *
+            <span className="flex items-center justify-between gap-2">
+              <span>Gross weight (kg) *</span>
+              {grossMtPreview && (
+                <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                  = {grossMtPreview}
+                </span>
+              )}
+            </span>
             <input
               type="number"
               required
@@ -358,39 +366,46 @@ export default function WeighbridgePage() {
               onChange={(e) => setField('gross_weight', e.target.value)}
               disabled={isSubmitting}
               placeholder="e.g. 35450"
-              className={`${inputClass} font-mono`}
+              className={`${inputClass} font-mono tabular-nums`}
             />
           </label>
 
-          <fieldset className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+          <fieldset className="space-y-1.5">
             <legend className="text-xs font-semibold text-slate-700 dark:text-slate-300">Procurement channel *</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {(['Government', 'Private'] as ProcurementChannel[]).map((channel) => (
-                <label
-                  key={channel}
-                  className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors ${
-                    form.procurement_channel === channel
-                      ? 'border-teal-500 bg-teal-50 text-teal-900 dark:bg-teal-950/40 dark:text-teal-100'
-                      : 'border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="procurement_channel"
-                    value={channel}
-                    checked={form.procurement_channel === channel}
-                    onChange={() => setField('procurement_channel', channel)}
-                    disabled={isSubmitting}
-                    className="size-4 accent-teal-600"
-                  />
-                  {channel}
-                </label>
-              ))}
+            <div className="grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800/70">
+              {(['Government', 'Private'] as ProcurementChannel[]).map((channel) => {
+                const active = form.procurement_channel === channel;
+                return (
+                  <label
+                    key={channel}
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all ${
+                      active
+                        ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="procurement_channel"
+                      value={channel}
+                      checked={active}
+                      onChange={() => setField('procurement_channel', channel)}
+                      disabled={isSubmitting}
+                      className="sr-only"
+                    />
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: active ? accent.primary : '#cbd5e1' }}
+                    />
+                    {channel}
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
 
           {isGovernment ? (
-            <label className="space-y-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 lg:col-span-2">
+            <label className="space-y-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
               Challan number
               <input
                 value={form.challan_number}
@@ -401,41 +416,44 @@ export default function WeighbridgePage() {
               />
             </label>
           ) : (
-            <label className="space-y-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 lg:col-span-2">
+            <label className="space-y-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
               Private procurement details
               <input
                 value={form.private_procurement_details}
                 onChange={(e) => setField('private_procurement_details', e.target.value)}
                 disabled={isSubmitting}
-                placeholder="e.g. Direct purchase from Ram Lal, Rate Rs 2350/qtl"
+                placeholder="e.g. Direct purchase from Ram Lal, Rs 2350/qtl"
                 className={inputClass}
               />
             </label>
           )}
 
-          <label className="space-y-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 sm:col-span-2 lg:col-span-3">
+          <label className="space-y-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 sm:col-span-2 lg:col-span-1">
             Remarks
-            <textarea
-              rows={2}
+            <input
               value={form.remarks}
               onChange={(e) => setField('remarks', e.target.value)}
               disabled={isSubmitting}
-              placeholder="Initial inspection or load remarks (optional)"
-              className={`${inputClass} resize-y`}
+              placeholder="Inspection or load remarks (optional)"
+              className={inputClass}
             />
           </label>
 
           {submitError && (
-            <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:col-span-2 lg:col-span-3">
+            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 sm:col-span-2 lg:col-span-3">
               {submitError}
             </p>
           )}
 
-          <div className="flex justify-end sm:col-span-2 lg:col-span-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:col-span-2 lg:col-span-3">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              Next step after registration: Gate Guard verifies vehicle entry.
+            </span>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              style={{ backgroundColor: accent.primary }}
             >
               {isSubmitting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Scale className="h-4 w-4" />}
               {isSubmitting ? 'Registering…' : 'Register truck & save gross weight'}
@@ -511,131 +529,180 @@ export default function WeighbridgePage() {
       )}
 
       {/* Inward list */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-        <div className="mb-4 flex flex-col gap-3 border-b border-slate-200 pb-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Inward trucks</h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{total} trucks · showing latest {trucks.length}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Filter by status"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            >
-              {STATUS_FILTERS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-            <div className="relative">
-              <Search className="absolute left-3 top-2 h-3.5 w-3.5 text-slate-400" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Token, vehicle, driver, mandi…"
-                aria-label="Search inward trucks"
-                className="w-56 rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white sm:w-64"
-              />
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div className="mb-4 space-y-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Inward trucks</h2>
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                {total} total · showing {trucks.length}
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={() => void loadTrucks()}
-              disabled={isLoadingList}
-              title="Refresh"
-              className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${isLoadingList ? 'animate-spin' : ''}`} />
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Token, vehicle, driver, mandi…"
+                  aria-label="Search inward trucks"
+                  className="w-56 rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs outline-none focus:border-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white sm:w-64"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadTrucks()}
+                disabled={isLoadingList}
+                title="Refresh"
+                className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoadingList ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {STATUS_FILTERS.map((s) => {
+              const active = statusFilter === s.value;
+              const pillCount =
+                s.value === 'WEIGHBRIDGE_REGISTERED'
+                  ? counts.registered
+                  : s.value === 'GATE_ENTRY_COMPLETED'
+                    ? counts.gate
+                    : s.value === 'SUPERVISOR_UPDATED'
+                      ? counts.supervisor
+                      : null;
+              return (
+                <button
+                  key={s.value || 'all'}
+                  type="button"
+                  onClick={() => setStatusFilter(s.value)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'text-white shadow-2xs'
+                      : 'border border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                  style={active ? { backgroundColor: accent.primary } : undefined}
+                >
+                  <span>{s.label}</span>
+                  {pillCount !== null && !statusFilter && (
+                    <span className="rounded-full bg-white/80 px-1.5 py-px font-mono text-[10px] font-bold text-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                      {pillCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {listError && (
-          <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <p role="alert" className="mb-3 rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
             {listError}
           </p>
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left text-xs">
+          <table className="w-full min-w-[820px] text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+              <tr className="border-b border-slate-200 text-[11px] font-bold text-slate-700 dark:border-slate-800 dark:text-slate-300">
                 <th className="px-3 py-3">Gate token</th>
-                <th className="px-3 py-3">Vehicle</th>
-                <th className="px-3 py-3">Driver / transporter</th>
-                <th className="px-3 py-3">Material</th>
-                <th className="px-3 py-3">Channel</th>
+                <th className="px-3 py-3">Vehicle &amp; driver</th>
+                <th className="px-3 py-3">Material &amp; channel</th>
                 <th className="px-3 py-3">Mandi</th>
-                <th className="px-3 py-3 text-right">Gross (kg)</th>
+                <th className="px-3 py-3 text-right">Gross weight</th>
                 <th className="px-3 py-3">Status</th>
-                <th className="px-3 py-3" />
+                <th className="px-3 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-800 dark:divide-slate-800 dark:text-slate-200">
               {!isLoadingList && trucks.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400">
+                  <td colSpan={7} className="py-10 text-center text-slate-400">
                     No inward trucks found.
                   </td>
                 </tr>
               ) : (
-                trucks.map((truck) => (
-                  <tr key={truck.gate_token} className="hover:bg-teal-50/50 dark:hover:bg-teal-950/20">
-                    <td className="px-3 py-3 font-mono font-bold">{truck.gate_token}</td>
-                    <td className="px-3 py-3 font-mono font-bold">{truck.vehicle_number}</td>
-                    <td className="px-3 py-3">
-                      <div>{truck.driver_name || '—'}</div>
-                      <div className="text-[10px] text-slate-400">{truck.transporter_name || ''}</div>
-                    </td>
-                    <td className="px-3 py-3">{truck.material_type || '—'}</td>
-                    <td className="px-3 py-3">{truck.procurement_channel || '—'}</td>
-                    <td className="px-3 py-3">{truck.mandi_name || '—'}</td>
-                    <td className="px-3 py-3 text-right font-mono">
-                      {truck.gross_weight_kg !== null && truck.gross_weight_kg !== undefined
-                        ? Number(truck.gross_weight_kg).toLocaleString()
-                        : '—'}
-                    </td>
-                    <td className="px-3 py-3">
-                      <InwardStatusBadge status={truck.status} />
-                    </td>
-                    <td className="px-3 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelected(truck)}
-                          className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                        >
-                          View / Print
-                        </button>
-                        {canModifyInward(truck.status) && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setEditing(truck)}
-                              title="Edit"
-                              className="inline-flex items-center gap-1 rounded-md border border-sky-200 px-2 py-1 text-[11px] font-semibold text-sky-700 hover:bg-sky-50 dark:border-sky-900 dark:text-sky-300 dark:hover:bg-sky-950/40"
-                            >
-                              <Pencil className="h-3 w-3" /> Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDeleteError(null);
-                                setDeleting(truck);
-                              }}
-                              title="Delete"
-                              className="inline-flex items-center gap-1 rounded-md border border-rose-200 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40"
-                            >
-                              <Trash2 className="h-3 w-3" /> Delete
-                            </button>
-                          </>
+                trucks.map((truck) => {
+                  const gw = truck.gross_weight_kg !== null && truck.gross_weight_kg !== undefined ? Number(truck.gross_weight_kg) : null;
+                  return (
+                    <tr key={truck.gate_token} className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                      <td className="px-3 py-3.5">
+                        <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+                          {truck.gate_token}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <div className="font-mono font-bold text-slate-950 dark:text-white">{truck.vehicle_number}</div>
+                        <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                          {[truck.driver_name, truck.transporter_name].filter(Boolean).join(' · ') || '—'}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <div>{truck.material_type || '—'}</div>
+                        {truck.procurement_channel && (
+                          <span
+                            className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              truck.procurement_channel === 'Government'
+                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                : 'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
+                            }`}
+                          >
+                            {truck.procurement_channel}
+                          </span>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td className="px-3 py-3.5 text-slate-600 dark:text-slate-300">{truck.mandi_name || '—'}</td>
+                      <td className="px-3 py-3.5 text-right font-mono tabular-nums">
+                        {gw !== null && Number.isFinite(gw) ? (
+                          <>
+                            <div className="font-bold text-slate-900 dark:text-white">{gw.toLocaleString('en-IN')} kg</div>
+                            <div className="text-[10px] text-slate-400">{(gw / 1000).toFixed(2)} MT</div>
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <InwardStatusBadge status={truck.status} />
+                      </td>
+                      <td className="px-3 py-3.5 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelected(truck)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            <Printer className="h-3 w-3" /> View / Print
+                          </button>
+                          {canModifyInward(truck.status) && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setEditing(truck)}
+                                title="Edit"
+                                className="inline-flex items-center gap-1 rounded-lg border border-sky-200 px-2.5 py-1.5 text-[11px] font-semibold text-sky-700 hover:bg-sky-50 dark:border-sky-900 dark:text-sky-300 dark:hover:bg-sky-950/40 cursor-pointer"
+                              >
+                                <Pencil className="h-3 w-3" /> Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleting(truck);
+                                }}
+                                title="Delete"
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40 cursor-pointer"
+                              >
+                                <Trash2 className="h-3 w-3" /> Delete
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
