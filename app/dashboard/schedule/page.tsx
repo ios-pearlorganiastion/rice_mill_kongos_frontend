@@ -14,7 +14,6 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
-import { ModalPortal } from '../../components/ModalPortal';
 
 interface MillEvent {
   id: string;
@@ -518,9 +517,8 @@ export default function OperationsSchedulePage() {
 
       {/* 4. MODAL: SCHEDULE NEW OPERATION */}
       {isModalOpen && (
-        <ModalPortal onClose={() => setIsModalOpen(false)}>
-          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-            <div className="bg-white dark:bg-[#111726] rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-[#111726] rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white">
@@ -635,9 +633,8 @@ export default function OperationsSchedulePage() {
                   {t('ui_e9bbbb24aa89')}</button>
               </div>
             </form>
-            </div>
           </div>
-        </ModalPortal>
+        </div>
       )}
     </div>
   );

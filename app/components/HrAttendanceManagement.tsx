@@ -22,7 +22,6 @@ import {
   X,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
-import { ModalPortal } from './ModalPortal';
 import {
   attendanceService,
   extractAttendanceError,
@@ -138,30 +137,28 @@ function Modal({
   wide?: boolean;
 }) {
   return (
-    <ModalPortal onClose={onClose}>
-      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto">
-        <div
-          className={`bg-white dark:bg-[#111726] rounded-3xl w-full ${
-            wide ? 'max-w-lg' : 'max-w-md'
-          } border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 my-auto`}
-        >
-          <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div>
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">{title}</h3>
-              {subtitle && <p className="text-[11px] text-slate-400">{subtitle}</p>}
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto">
+      <div
+        className={`bg-white dark:bg-[#111726] rounded-3xl w-full ${
+          wide ? 'max-w-lg' : 'max-w-md'
+        } border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 my-auto`}
+      >
+        <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div>
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white">{title}</h3>
+            {subtitle && <p className="text-[11px] text-slate-400">{subtitle}</p>}
           </div>
-          {children}
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
+        {children}
       </div>
-    </ModalPortal>
+    </div>
   );
 }
 
@@ -1405,16 +1402,14 @@ export default function HrAttendanceManagement() {
   return (
     <section className="space-y-5">
       {toast && (
-        <ModalPortal>
-          <div
-            className={`fixed top-4 right-4 z-[95] max-w-sm flex items-start gap-2 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold text-white ${
-              toast.type === 'success' ? 'bg-emerald-600' : 'bg-rose-600'
-            }`}
-          >
-            {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-            <span>{toast.text}</span>
-          </div>
-        </ModalPortal>
+        <div
+          className={`fixed top-4 right-4 z-[60] max-w-sm flex items-start gap-2 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold text-white ${
+            toast.type === 'success' ? 'bg-emerald-600' : 'bg-rose-600'
+          }`}
+        >
+          {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+          <span>{toast.text}</span>
+        </div>
       )}
 
       <div>

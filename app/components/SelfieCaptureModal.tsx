@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Camera, LocateFixed, RefreshCw, RotateCcw, X } from 'lucide-react';
 import { captureSelfieBlob, getCurrentGPS, type GpsFix } from '../../lib/attendanceCapture';
-import { ModalPortal } from './ModalPortal';
 
 interface Props {
   mode: 'in' | 'out';
@@ -132,9 +131,8 @@ export default function SelfieCaptureModal({ mode, busy, error, note, onClose, o
   const shownError = error || localError;
 
   return (
-    <ModalPortal onClose={busy ? undefined : onClose}>
-      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/70 p-4" role="dialog" aria-modal="true">
-        <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/70 p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800 cursor-pointer">
@@ -241,7 +239,6 @@ export default function SelfieCaptureModal({ mode, busy, error, note, onClose, o
           </div>
         </div>
       </div>
-      </div>
-    </ModalPortal>
+    </div>
   );
 }

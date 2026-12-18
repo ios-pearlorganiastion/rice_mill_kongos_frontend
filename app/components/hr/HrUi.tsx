@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, ImagePlus, Loader2, X } from 'lucide-react';
 import { fileToDataUrl, validateImageFile } from '../../../services/staffService';
-import { ModalPortal } from '../ModalPortal';
 
 /* Shared building blocks for the HR screens (staff, departments, shifts). */
 
@@ -37,33 +36,31 @@ export function Modal({
   }, [onClose]);
   const width = size === 'sm' ? 'max-w-sm' : size === 'lg' ? 'max-w-2xl' : 'max-w-md';
   return (
-    <ModalPortal>
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto"
+    >
       <div
-        role="dialog"
-        aria-modal="true"
-        className="fixed inset-0 z-[80] flex items-start sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto"
+        className={`bg-white dark:bg-[#111726] rounded-3xl w-full ${width} border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 my-auto`}
       >
-        <div
-          className={`bg-white dark:bg-[#111726] rounded-3xl w-full ${width} border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 my-auto`}
-        >
-          <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div>
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">{title}</h3>
-              {subtitle && <p className="text-[11px] text-slate-400 mt-0.5">{subtitle}</p>}
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+        <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div>
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white">{title}</h3>
+            {subtitle && <p className="text-[11px] text-slate-400 mt-0.5">{subtitle}</p>}
           </div>
-          {children}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
+        {children}
       </div>
-    </ModalPortal>
+    </div>
   );
 }
 
