@@ -62,8 +62,8 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
         </div>
       )}
 
-      <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
+      <div className="flex flex-col gap-4 p-4 sm:gap-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8 min-w-0">
           <div className="space-y-1.5">
             <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${cfg.badgeClass}`}>
               <StatusIcon className="h-3.5 w-3.5" />
@@ -72,20 +72,20 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
             <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Day resets daily at 12:00 AM IST</p>
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-800 border-t sm:border-t-0 sm:border-l border-slate-200 dark:border-slate-800 pt-3 sm:pt-0 sm:pl-6">
-            <div className="pr-4 sm:pr-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-3 sm:gap-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 border-t sm:border-t-0 sm:border-l border-slate-200 dark:border-slate-800 pt-3 sm:pt-0 sm:pl-6">
+            <div className="pr-3 sm:pr-6">
               <p className="text-[10px] font-bold uppercase tracking-wide text-slate-700 dark:text-slate-400">Punch in</p>
               <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-950 dark:text-white">{data?.punch_in_display ?? 'N/A'}</p>
             </div>
-            <div className="px-4 sm:px-6">
+            <div className="pl-3 sm:px-6 border-l border-slate-200 dark:border-slate-800 sm:border-l-0">
               <p className="text-[10px] font-bold uppercase tracking-wide text-slate-700 dark:text-slate-400">Punch out</p>
               <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-950 dark:text-white">{data?.punch_out_display ?? 'N/A'}</p>
             </div>
-            <div className="pl-4 sm:pl-6">
-              <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-700 dark:text-slate-400">
-                <Timer className={`h-3 w-3 ${data?.is_live_counting ? 'animate-pulse text-emerald-500' : ''}`} /> Working hours
+            <div className="col-span-2 sm:col-span-1 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800 sm:pl-6">
+              <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-700 dark:text-slate-400 whitespace-nowrap">
+                <Timer className={`h-3 w-3 shrink-0 ${data?.is_live_counting ? 'animate-pulse text-emerald-500' : ''}`} /> Working hours
               </p>
-              <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-slate-950 dark:text-white">{data ? liveText : '00h 00m 00s'}</p>
+              <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-slate-950 dark:text-white whitespace-nowrap">{data ? liveText : '00h 00m 00s'}</p>
             </div>
           </div>
 
@@ -111,13 +111,13 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => void refresh()}
             disabled={loading || busy}
             title="Refresh"
-            className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+            className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer transition-colors shrink-0"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -127,18 +127,18 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
                 type="button"
                 onClick={() => { clearActionError(); setCapture('in'); }}
                 disabled={busy}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer shadow-xs transition-all active:scale-95"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer shadow-xs transition-all active:scale-95 whitespace-nowrap"
               >
-                {punchInLoading && capture === 'in' ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                {punchInLoading && capture === 'in' ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4 shrink-0" />}
                 Punch In with Selfie
               </button>
               <button
                 type="button"
                 onClick={() => { clearActionError(); void punchIn(); }}
                 disabled={busy}
-                className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs sm:text-sm font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70 cursor-pointer transition-all active:scale-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70 cursor-pointer transition-all active:scale-95 whitespace-nowrap"
               >
-                {punchInLoading && !capture ? <RefreshCw className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
+                {punchInLoading && !capture ? <RefreshCw className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4 shrink-0" />}
                 Without Selfie
               </button>
             </>

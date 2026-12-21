@@ -360,13 +360,13 @@ function DashboardLiveClock({ currentLanguage, t }: { currentLanguage: string; t
   }, [currentLanguage]);
 
   return (
-    <p className="text-xs text-slate-700 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 font-medium">
-      <span>{liveDateString || 'Live'}</span>
+    <p className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-medium">
+      <span className="hidden sm:inline whitespace-nowrap">{liveDateString || 'Live'}</span>
+      <span className="hidden sm:inline">·</span>
+      <span className="font-bold text-slate-950 dark:text-slate-200 whitespace-nowrap">{t(currentShift)}</span>
       <span>·</span>
-      <span className="font-bold text-slate-950 dark:text-slate-200">{t(currentShift)}</span>
-      <span>·</span>
-      <span className="flex items-center gap-1 text-slate-700 dark:text-slate-400">
-        <Clock className="w-3 h-3 text-emerald-500 inline" />
+      <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-400 whitespace-nowrap">
+        <Clock className="w-3 h-3 text-emerald-500 shrink-0" />
         {t('updated')} {liveTimeString}
       </span>
     </p>
@@ -381,7 +381,7 @@ function HeaderDutyPill() {
   return (
     <Link
       href="/dashboard/attendance"
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all shadow-2xs ${
+      className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition-all shadow-2xs ${
         isOnDuty
           ? 'border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
           : 'border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100'
@@ -654,19 +654,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       {/* 2. STICKY NAVBAR */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <header className="sticky top-0 z-30 w-full backdrop-blur-md bg-white/90 dark:bg-[#111726]/90 border-b border-violet-100/90 dark:border-slate-800/80 px-6 sm:px-8 py-3.5 flex items-center justify-between transition-colors shadow-2xs">
-          <div className="flex items-center gap-3">
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden">
+        <header className="sticky top-0 z-30 w-full backdrop-blur-md bg-white/90 dark:bg-[#111726]/90 border-b border-violet-100/90 dark:border-slate-800/80 px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 transition-colors shadow-2xs">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer shrink-0"
               aria-label={t('ui_24d219905fb8')}
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white capitalize">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white capitalize truncate">
                 {exactPageTitle}
               </h1>
 
@@ -674,7 +674,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Quick Header Punch In / Punch Out Button */}
             <HeaderDutyPill />
 
@@ -711,7 +711,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     aria-label={t('ui_fa388a7d025f')}
                     onClick={() => setShowProfilePopup(false)}
                   />
-                  <div className="absolute right-0 top-full z-40 mt-2 w-72 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-xl">
+                  <div className="absolute right-0 top-full z-40 mt-2 w-[calc(100vw-2rem)] max-w-72 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-xl">
                     <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
                       <div
                         className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold"
@@ -768,7 +768,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
 
         {/* Page Content */}
-        <main className={`flex-1 p-6 sm:p-8 ${pathname === '/dashboard' ? 'dashboard-overview' : ''}`}>
+        <main className={`flex-1 p-3 sm:p-6 lg:p-8 min-w-0 ${pathname === '/dashboard' ? 'dashboard-overview' : ''}`}>
           {children}
         </main>
       </div>
