@@ -149,18 +149,18 @@ export default function AttendanceDashboardCard({ onChanged }: { onChanged?: () 
                 type="button"
                 onClick={() => { clearActionError(); setCapture('out'); }}
                 disabled={busy}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer shadow-xs transition-all active:scale-95"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer shadow-xs transition-all active:scale-95 whitespace-nowrap"
               >
-                {punchOutLoading && capture === 'out' ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                {punchOutLoading && capture === 'out' ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4 shrink-0" />}
                 Punch Out with Selfie
               </button>
               <button
                 type="button"
                 onClick={() => { clearActionError(); void punchOut(); }}
                 disabled={busy}
-                className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-2.5 text-xs sm:text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70 cursor-pointer transition-all active:scale-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70 cursor-pointer transition-all active:scale-95 whitespace-nowrap"
               >
-                {punchOutLoading && !capture ? <RefreshCw className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+                {punchOutLoading && !capture ? <RefreshCw className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4 shrink-0" />}
                 Without Selfie
               </button>
             </>
