@@ -20,7 +20,7 @@ import {
   Wheat,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
-import { dec22 } from '../../../services/dec22Service';
+import godownService from '../../../services/godownService';
 import AutoReport from '../../components/AutoReport';
 import InwardTokenSelect from '../../components/InwardTokenSelect';
 import { getStoredRole, subscribeToStorage } from '../../../services/authService';
@@ -323,7 +323,7 @@ function UnloadingTab({ token }: { token: string }) {
   const [godown, setGodown] = useState('');
   const [godownId, setGodownId] = useState('');
   const [godownList, setGodownList] = useState<Record<string, unknown>[]>([]);
-  useEffect(() => { dec22.rawGodowns().then(setGodownList, () => setGodownList([])); }, []);
+  useEffect(() => { godownService.listGodowns({ godown_type: 'RAW_PADDY' }).then(setGodownList, () => setGodownList([])); }, []);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -726,7 +726,7 @@ function PaymentInfo({ id }: { id: number }) {
   const [history, setHistory] = useState(false);
   useEffect(() => { inwardSettlementService.getInvoiceById(id).then(setInv, () => setInv(null)); }, [id]);
   const party = inv?.party_id;
-  const load = useCallback(() => dec22.farmerHistory(party), [party]);
+  const load = useCallback(() => (party ? inwardSettlementService.getFarmerHistory(party) : Promise.resolve(null)), [party]);
   if (!inv) return null;
   return (
     <div className="mt-2 text-xs text-slate-600 dark:text-slate-300">

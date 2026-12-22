@@ -1,4 +1,5 @@
 import api from '../lib/axios';
+import { clean, rowsOf, type Row } from './moduleHttp';
 import type { InwardListResponse, InwardTruck } from './weighbridgeService';
 
 /**
@@ -121,4 +122,12 @@ export const gateService = {
     });
     return response.data;
   },
+
+  // GET /inward/vehicles?search=
+  listVehicles: async (search = ''): Promise<Row[]> =>
+    rowsOf<Row>((await api.get('/inward/vehicles', { params: clean({ search }) })).data),
+
+  // POST /inward/vehicles
+  addVehicle: async (body: Row): Promise<Row> =>
+    (await api.post<Row>('/inward/vehicles', body)).data,
 };

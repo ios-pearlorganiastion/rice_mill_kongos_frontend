@@ -330,6 +330,10 @@ export const inwardSettlementService = {
     )).data;
     return Array.isArray(data) ? data : data?.items ?? [];
   },
+
+  // 15. GET /inward/farmers/{party_id}/history
+  getFarmerHistory: async (id: number | string) =>
+    (await api.get(`/inward/farmers/${encodeURIComponent(String(id))}/history`)).data,
 };
 
 function cleanQc(p: QcPayload) {

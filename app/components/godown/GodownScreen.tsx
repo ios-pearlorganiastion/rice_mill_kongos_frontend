@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { ArrowLeftRight, Gauge, History, Layers, ListChecks, Plus, Scale, Warehouse } from 'lucide-react';
 import AutoReport from '../AutoReport';
-import { dec22 } from '../../../services/dec22Service';
 import godownService, { GODOWN_TYPES } from '../../../services/godownService';
 import {
   DataTable,
@@ -238,7 +237,11 @@ function Lots({ g, onAct }: { g: GodownsState; onAct: (k: 'transfer' | 'adjust',
   );
 }
 
-const PERIODS = { daily: () => dec22.analytics('daily'), weekly: () => dec22.analytics('weekly'), monthly: () => dec22.analytics('monthly') };
+const PERIODS = {
+  daily: () => godownService.analytics('daily'),
+  weekly: () => godownService.analytics('weekly'),
+  monthly: () => godownService.analytics('monthly'),
+};
 function Analytics() {
   const [p, setP] = useState<keyof typeof PERIODS>('daily');
   return (

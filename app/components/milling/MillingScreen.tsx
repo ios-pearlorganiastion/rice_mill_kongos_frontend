@@ -1,7 +1,6 @@
 'use client';
 
 import AutoReport from '../AutoReport';
-import { dec22 } from '../../../services/dec22Service';
 import React, { useMemo, useState } from 'react';
 import { Cog, Gauge, Layers, Loader2, Play, Plus, Wheat } from 'lucide-react';
 import attendanceService from '../../../services/attendanceService';
@@ -96,11 +95,11 @@ export default function MillingScreen() {
       <ToastBar toast={toast} />
       <ErrorBanner text={g.error} />
 
-      {tab === 'stock' && <AutoReport load={dec22.outputStock} />}
+      {tab === 'stock' && <AutoReport load={millingService.outputStock} />}
       {tab === 'report' && (
         <div className="space-y-3">
-          <button type="button" className="cursor-pointer text-xs font-bold underline" onClick={() => void dec22.summaryCsv().catch(() => alert('CSV export failed'))}>Export CSV</button>
-          <AutoReport load={dec22.summary} />
+          <button type="button" className="cursor-pointer text-xs font-bold underline" onClick={() => void millingService.downloadProductionSummaryCsv().catch(() => alert('CSV export failed'))}>Export CSV</button>
+          <AutoReport load={millingService.productionSummary} />
         </div>
       )}
       {tab === 'batches' && (

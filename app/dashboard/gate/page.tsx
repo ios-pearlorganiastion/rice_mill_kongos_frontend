@@ -1,6 +1,5 @@
 'use client';
 
-import { dec22 } from '../../../services/dec22Service';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ShieldCheck, Search, RefreshCw, Truck, Clock, CheckCircle2, AlertCircle, Pencil, Trash2 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
@@ -19,11 +18,11 @@ export default function GateEntryPage() {
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [vehicles, setVehicles] = useState<Record<string, unknown>[]>([]);
   const [vehicleMsg, setVehicleMsg] = useState('');
-  React.useEffect(() => { dec22.vehicles().then(setVehicles, () => setVehicles([])); }, []);
+  React.useEffect(() => { gateService.listVehicles().then(setVehicles, () => setVehicles([])); }, []);
   const registerVehicle = async () => {
     try {
-      await dec22.addVehicle({ vehicle_number: vehicleNumber.trim().toUpperCase() });
-      setVehicles(await dec22.vehicles());
+      await gateService.addVehicle({ vehicle_number: vehicleNumber.trim().toUpperCase() });
+      setVehicles(await gateService.listVehicles());
       setVehicleMsg('Vehicle saved.');
     } catch (e) {
       setVehicleMsg(extractErrorMessage(e));

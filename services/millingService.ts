@@ -1,3 +1,4 @@
+import api from '../lib/axios';
 import { createHttp, type Row } from './moduleHttp';
 
 /**
@@ -43,6 +44,21 @@ export const millingService = {
   startBatch: (b: Record<string, unknown>) => http.post<Row>('/milling/batches', b),
   completeBatch: (id: number | string, b: Record<string, unknown>) =>
     http.post<Row>(`/milling/batches/${id}/complete`, b),
+
+  outputStock: () => http.one('/milling/output-stock', { available_only: true }),
+  productionSummary: () => http.one('/milling/reports/production-summary', { format: 'json' }),
+  downloadProductionSummaryCsv: async () => {
+    const res = await api.get('/milling/reports/production-summary', {
+      params: { format: 'csv' },
+      responseType: 'blob',
+    });
+    const url = URL.createObjectURL(res.data);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'production-summary.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  },
 };
 
 export default millingService;

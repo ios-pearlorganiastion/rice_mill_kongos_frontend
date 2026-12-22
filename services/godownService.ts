@@ -46,6 +46,7 @@ export const godownService = {
     http.list('/godown/movements', p),
   /** Godown-wise available kg & active lots. */
   summary: () => http.list('/godown/summary'),
+  analytics: (period: string) => http.one('/godown/analytics', { period }),
 };
 
 export default godownService;
