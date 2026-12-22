@@ -1,5 +1,6 @@
 'use client';
 
+import { dec22 } from '../../../services/dec22Service';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ShieldCheck, Search, RefreshCw, Truck, Clock, CheckCircle2, AlertCircle, Pencil, Trash2 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
@@ -16,6 +17,18 @@ export default function GateEntryPage() {
   const { accent } = useTheme();
 
   const [vehicleNumber, setVehicleNumber] = useState('');
+  const [vehicles, setVehicles] = useState<Record<string, unknown>[]>([]);
+  const [vehicleMsg, setVehicleMsg] = useState('');
+  React.useEffect(() => { dec22.vehicles().then(setVehicles, () => setVehicles([])); }, []);
+  const registerVehicle = async () => {
+    try {
+      await dec22.addVehicle({ vehicle_number: vehicleNumber.trim().toUpperCase() });
+      setVehicles(await dec22.vehicles());
+      setVehicleMsg('Vehicle saved.');
+    } catch (e) {
+      setVehicleMsg(extractErrorMessage(e));
+    }
+  };
   const [remarks, setRemarks] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -136,12 +149,18 @@ export default function GateEntryPage() {
               required
               maxLength={20}
               autoComplete="off"
+              list="vehicle-master"
               value={vehicleNumber}
               onChange={(e) => setVehicleNumber(e.target.value)}
               disabled={isSubmitting}
               placeholder="e.g. UP32AB1234"
               className={`${inputClass} font-mono font-bold uppercase placeholder:font-normal placeholder:normal-case`}
             />
+            <datalist id="vehicle-master">{vehicles.map((v) => <option key={String(v.id)} value={String(v.vehicle_number)} />)}</datalist>
+            {vehicleNumber.trim() && !vehicles.some((v) => v.vehicle_number === vehicleNumber.trim().toUpperCase()) && (
+              <button type="button" onClick={() => void registerVehicle()} className="cursor-pointer text-xs font-bold underline">Add to Vehicle Master</button>
+            )}
+            {vehicleMsg && <p className="text-xs">{vehicleMsg}</p>}
           </label>
           <label className="space-y-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
             Remarks

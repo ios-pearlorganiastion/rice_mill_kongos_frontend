@@ -1,5 +1,7 @@
 'use client';
 
+import AutoReport from '../AutoReport';
+import { dec22 } from '../../../services/dec22Service';
 import React, { useMemo, useState } from 'react';
 import { Cog, Gauge, Layers, Loader2, Play, Plus, Wheat } from 'lucide-react';
 import attendanceService from '../../../services/attendanceService';
@@ -39,7 +41,7 @@ import {
   type Row,
 } from '../production/ProdKit';
 
-type Tab = 'batches' | 'machines';
+type Tab = 'batches' | 'machines' | 'stock' | 'report';
 
 const INPUT_KEYS = ['input_paddy_kg', 'input_kg'];
 const isOpen = (r: Row) => !/COMPLETE/i.test(String(pick(r, ['status']) ?? ''));
@@ -75,6 +77,8 @@ export default function MillingScreen() {
           active={tab}
           onChange={setTab}
           tabs={[
+            { key: 'stock', label: 'Output stock' },
+            { key: 'report', label: 'Production summary' },
             { key: 'batches', label: 'Milling batches', icon: <Layers className="w-3.5 h-3.5" /> },
             { key: 'machines', label: 'Machines', icon: <Cog className="w-3.5 h-3.5" /> },
           ]}
@@ -92,6 +96,13 @@ export default function MillingScreen() {
       <ToastBar toast={toast} />
       <ErrorBanner text={g.error} />
 
+      {tab === 'stock' && <AutoReport load={dec22.outputStock} />}
+      {tab === 'report' && (
+        <div className="space-y-3">
+          <button type="button" className="cursor-pointer text-xs font-bold underline" onClick={() => void dec22.summaryCsv().catch(() => alert('CSV export failed'))}>Export CSV</button>
+          <AutoReport load={dec22.summary} />
+        </div>
+      )}
       {tab === 'batches' && (
         <Batches
           key={`b${version}`}

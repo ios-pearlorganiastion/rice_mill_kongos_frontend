@@ -20,6 +20,8 @@ import {
   Wheat,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import { dec22 } from '../../../services/dec22Service';
+import AutoReport from '../../components/AutoReport';
 import InwardTokenSelect from '../../components/InwardTokenSelect';
 import { getStoredRole, subscribeToStorage } from '../../../services/authService';
 import {
@@ -319,6 +321,9 @@ function UnloadingTab({ token }: { token: string }) {
   const [high, setHigh] = useState('');
   const [low, setLow] = useState('');
   const [godown, setGodown] = useState('');
+  const [godownId, setGodownId] = useState('');
+  const [godownList, setGodownList] = useState<Record<string, unknown>[]>([]);
+  useEffect(() => { dec22.rawGodowns().then(setGodownList, () => setGodownList([])); }, []);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -370,6 +375,7 @@ function UnloadingTab({ token }: { token: string }) {
         high_let_bags: h,
         low_let_bags: l,
         godown_number: godown,
+        godown_id: Number(godownId) || undefined,
         supervisor_notes: notes,
       });
       setResult(res);
@@ -401,7 +407,10 @@ function UnloadingTab({ token }: { token: string }) {
           Total bags: <span className="font-mono text-sm font-black">{total}</span>
         </p>
         <Field label="Godown number">
-          <input className={inputClass} placeholder="Godown-East-2" value={godown} onChange={(e) => setGodown(e.target.value)} />
+          <select className={inputClass} value={godownId} onChange={(e) => { setGodownId(e.target.value); setGodown(e.target.value ? e.target.selectedOptions[0].text : ''); }}>
+              <option value="">Select godown</option>
+              {godownList.map((g) => <option key={String(g.id)} value={String(g.id)}>{String(g.name)}</option>)}
+            </select>
         </Field>
         <Field label="Supervisor notes">
           <textarea className={inputClass} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -712,6 +721,22 @@ function ShortageBanner({ data }: { data: ShortageCheck }) {
   );
 }
 
+function PaymentInfo({ id }: { id: number }) {
+  const [inv, setInv] = useState<InvoiceDetail | null>(null);
+  const [history, setHistory] = useState(false);
+  useEffect(() => { inwardSettlementService.getInvoiceById(id).then(setInv, () => setInv(null)); }, [id]);
+  const party = inv?.party_id;
+  const load = useCallback(() => dec22.farmerHistory(party), [party]);
+  if (!inv) return null;
+  return (
+    <div className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+      {inv.payment_status && <p><b>{inv.payment_status}</b> · Paid {formatINR(inv.paid_amount)} · Pending {formatINR(inv.pending_amount)}</p>}
+      {party ? <button type="button" onClick={() => setHistory(true)} className="cursor-pointer font-bold underline">Farmer history</button> : null}
+      {history && <Modal title="Farmer history" onClose={() => setHistory(false)} wide><AutoReport load={load} /></Modal>}
+    </div>
+  );
+}
+
 function InvoiceCard({ title, invoice, onOpen }: { title: string; invoice?: Invoice | null; onOpen: (id: number) => void }) {
   return (
     <div className={cardClass}>
@@ -760,7 +785,7 @@ function InvoiceDrawer({ id, onClose, onChanged }: { id: number; onClose: () => 
     return () => window.clearTimeout(t);
   }, [load]);
 
-  const locked = inv?.status === 'SETTLED_LOCKED';
+  const locked = inv?.status === 'SETTLED_LOCKED' || inv?.status === 'FINALIZED';
 
   const submitOverride = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -917,7 +942,26 @@ function SettlementTab({ token }: { token: string }) {
 
   const bothLocked =
     data?.invoice_1_labor?.status === 'SETTLED_LOCKED' && data?.invoice_2_material?.status === 'SETTLED_LOCKED';
-  const canFinalize = !!data?.invoice_1_labor && !!data?.invoice_2_material && !bothLocked;
+  const role = useSyncExternalStore(subscribeToStorage, getStoredRole, () => '');
+  const isAccounts = ['accounts', 'admin', 'owner'].includes(role);
+  const material = data?.invoice_2_material;
+  const hasRate = Number(material?.rate_per_kg) > 0;
+  const canFinalize = isAccounts && !!data?.invoice_1_labor && !!material && hasRate && !bothLocked;
+  const [newRate, setNewRate] = useState('');
+  const saveRate = async () => {
+    if (!material || !(Number(newRate) > 0)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await inwardSettlementService.manualOverride(material.id, { override_rate_per_kg: Number(newRate), adjustment_reason: 'Paddy rate set' });
+      setNewRate('');
+      await load();
+    } catch (e) {
+      setError(extractErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const finalize = async () => {
     setBusy(true);
@@ -925,7 +969,8 @@ function SettlementTab({ token }: { token: string }) {
     try {
       const res = await inwardSettlementService.finalizeSettlement(token, { payment_mode: mode, approval_notes: notes });
       setFinalizing(false);
-      setFinOk(res.message);
+      const extra = res as unknown as { purchase_bills_created?: unknown[]; paddy_lots_created?: unknown[] };
+      setFinOk(`${res.message} · Farmer bills: ${extra.purchase_bills_created?.length ?? 0} · Paddy lots: ${extra.paddy_lots_created?.length ?? 0}`);
       void load();
     } catch (e) {
       setFinError(extractErrorMessage(e));
@@ -953,6 +998,15 @@ function SettlementTab({ token }: { token: string }) {
             <InvoiceCard title="Invoice 1 · Labor" invoice={data.invoice_1_labor} onOpen={setDrawerId} />
             <InvoiceCard title="Invoice 2 · Material" invoice={data.invoice_2_material} onOpen={setDrawerId} />
           </div>
+          {material && !bothLocked && material.status !== 'FINALIZED' && (isAccounts || role === 'supervisor') && (
+            <div className="flex flex-wrap items-end gap-2">
+              <Field label={hasRate ? `Paddy rate (now ₹${material.rate_per_kg}/kg)` : 'Set paddy rate (₹/kg) - not set yet'}>
+                <input className={inputClass} type="number" min="0" step="0.01" value={newRate} onChange={(e) => setNewRate(e.target.value)} />
+              </Field>
+              <PrimaryButton type="button" busy={busy} disabled={!(Number(newRate) > 0)} onClick={() => void saveRate()}>Save rate</PrimaryButton>
+            </div>
+          )}
+          {material && isAccounts && <PaymentInfo key={`${material.id}-${material.total_amount}-${material.status}`} id={material.id} />}
           <div className="flex items-center gap-3">
             {bothLocked ? (
               <p className="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400">
@@ -964,7 +1018,7 @@ function SettlementTab({ token }: { token: string }) {
               </PrimaryButton>
             )}
             {!canFinalize && !bothLocked && (
-              <span className="text-xs text-slate-500 dark:text-slate-400">Both Invoice 1 and Invoice 2 must exist before finalizing.</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">Finalizing needs both invoices, a paddy rate above 0, and an accounts/admin/owner login.</span>
             )}
           </div>
         </>

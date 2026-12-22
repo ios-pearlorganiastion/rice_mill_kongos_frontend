@@ -14,7 +14,8 @@ const tk = (token: string) => encodeURIComponent(token.trim());
 
 export const INWARD_SETTLEMENT_ENDPOINTS = {
   laborRates: '/inward/rates/labor', // GET, PUT
-  godownUnloading: (token: string) => `/inward/${tk(token)}/godown-unloading`, // POST, GET
+  godownUnloading: (token: string) => `/inward/${tk(token)}/godown-unloading`, // GET
+  unloading: (token: string) => `/inward/${tk(token)}/unloading`, // POST
   initialQc: (token: string) => `/inward/${tk(token)}/initial-qc`, // POST
   finalQc: (token: string) => `/inward/${tk(token)}/final-qc`, // POST
   qcSummary: (token: string) => `/inward/${tk(token)}/qc-summary`, // GET
@@ -55,6 +56,7 @@ export interface GodownUnloadingPayload {
   high_let_bags: number;
   low_let_bags: number;
   godown_number: string;
+  godown_id?: number;
   supervisor_notes?: string;
 }
 export interface GodownUnloading {
@@ -177,6 +179,11 @@ export interface InvoiceAuditLog {
 }
 export interface InvoiceDetail extends Invoice {
   audit_logs?: InvoiceAuditLog[];
+  party_id?: number | null;
+  purchase_bill_id?: number | null;
+  payment_status?: string | null;
+  paid_amount?: number | string | null;
+  pending_amount?: number | string | null;
 }
 
 export interface ManualOverridePayload {
@@ -246,7 +253,8 @@ export const inwardSettlementService = {
     payload: GodownUnloadingPayload,
   ): Promise<GodownUnloadingResponse> =>
     (
-      await api.post<GodownUnloadingResponse>(INWARD_SETTLEMENT_ENDPOINTS.godownUnloading(token), {
+      await api.post<GodownUnloadingResponse>(INWARD_SETTLEMENT_ENDPOINTS.unloading(token), {
+        ...(payload.godown_id ? { godown_id: payload.godown_id } : {}),
         high_let_bags: payload.high_let_bags,
         low_let_bags: payload.low_let_bags,
         godown_number: payload.godown_number.trim(),

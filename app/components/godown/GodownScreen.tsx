@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { ArrowLeftRight, Gauge, History, Layers, ListChecks, Plus, Scale, Warehouse } from 'lucide-react';
+import AutoReport from '../AutoReport';
+import { dec22 } from '../../../services/dec22Service';
 import godownService, { GODOWN_TYPES } from '../../../services/godownService';
 import {
   DataTable,
@@ -35,7 +37,7 @@ import {
 } from '../production/ProdKit';
 import inwardSettlementService from '../../../services/inwardSettlementService';
 
-type Tab = 'queue' | 'lots' | 'summary' | 'godowns' | 'movements';
+type Tab = 'queue' | 'lots' | 'summary' | 'godowns' | 'movements' | 'analytics';
 
 const AVAILABLE = ['available_kg', 'current_kg', 'remaining_kg', 'balance_kg', 'quantity_kg'];
 
@@ -90,6 +92,7 @@ export default function GodownScreen() {
             { key: 'summary', label: 'Godown summary', icon: <Gauge className="w-3.5 h-3.5" /> },
             { key: 'godowns', label: 'Godowns', icon: <Warehouse className="w-3.5 h-3.5" /> },
             { key: 'movements', label: 'Stock movements', icon: <History className="w-3.5 h-3.5" /> },
+            { key: 'analytics', label: 'Analytics', icon: <Gauge className="w-3.5 h-3.5" /> },
           ]}
         />
         <div className="flex flex-wrap items-center gap-2">
@@ -113,6 +116,7 @@ export default function GodownScreen() {
       {tab === 'lots' && <Lots key={`l${version}`} g={g} onAct={(k, lot) => setModal({ kind: k, lot })} />}
       {tab === 'summary' && <Summary key={`s${version}`} />}
       {tab === 'godowns' && <Godowns g={g} onNew={() => setModal({ kind: 'godown' })} />}
+      {tab === 'analytics' && <Analytics key={`a${version}`} />}
       {tab === 'movements' && <Movements key={`m${version}`} g={g} />}
 
       {modal?.kind === 'godown' && (
@@ -144,7 +148,8 @@ export default function GodownScreen() {
           fields={[
             { name: 'quantity_kg', label: 'Quantity (kg)', type: 'money', required: true, positive: true },
             { name: 'variety', label: 'Variety (optional)', placeholder: 'Basmati 1121' },
-            { name: 'remarks', label: 'Remarks', type: 'textarea', placeholder: 'Manual mill issue' },
+            { name: 'bags_count', label: 'Bags', type: 'money' },
+        { name: 'remarks', label: 'Remarks', type: 'textarea', placeholder: 'Manual mill issue' },
           ]}
           submitLabel="Issue stock"
           onClose={() => setModal(null)}
@@ -233,6 +238,19 @@ function Lots({ g, onAct }: { g: GodownsState; onAct: (k: 'transfer' | 'adjust',
   );
 }
 
+const PERIODS = { daily: () => dec22.analytics('daily'), weekly: () => dec22.analytics('weekly'), monthly: () => dec22.analytics('monthly') };
+function Analytics() {
+  const [p, setP] = useState<keyof typeof PERIODS>('daily');
+  return (
+    <div className="space-y-3">
+      <select className="rounded-lg border px-3 py-2 text-xs dark:bg-slate-900" value={p} onChange={(e) => setP(e.target.value as keyof typeof PERIODS)}>
+        {Object.keys(PERIODS).map((k) => <option key={k}>{k}</option>)}
+      </select>
+      <AutoReport key={p} load={PERIODS[p]} />
+    </div>
+  );
+}
+
 function Summary() {
   const { data, loading, error } = useLoad(() => godownService.summary(), []);
   const rows = (data ?? []) as Row[];
@@ -246,10 +264,12 @@ function Summary() {
       <Panel title="Godown-wise stock">
         <DataTable
           columns={[
+            { header: 'Bags', keys: ['available_bags'], kind: 'int' },
             { header: 'Godown', keys: ['godown_name', 'name', 'godown.name', 'godown_id'], strong: true },
             { header: 'Type', keys: ['godown_type'], kind: 'badge' },
             { header: 'Capacity', keys: ['capacity_kg'], kind: 'kg' },
             { header: 'Available', keys: [...AVAILABLE, 'total_available_kg'], kind: 'kg', strong: true },
+            { header: 'Bags', keys: ['available_bags', 'total_available_bags'], kind: 'int' },
             { header: 'Active lots', keys: ['active_lots', 'active_lots_count', 'lots_count', 'lot_count'], kind: 'int' },
           ]}
           rows={rows}
@@ -353,6 +373,7 @@ function LotForm({ g, onClose, onSaved }: { g: GodownsState; onClose: () => void
     { name: 'variety', label: 'Variety', placeholder: 'Basmati 1121' },
     { name: 'moisture_percent', label: 'Moisture %', type: 'money', show: (v) => !linked(v), placeholder: '14.50' },
     { name: 'initial_kg', label: 'Quantity (kg)', type: 'money', positive: true, show: (v) => !linked(v), required: (v) => !linked(v) },
+    { name: 'initial_bags', label: 'Bags', type: 'money', show: (v) => !linked(v) },
     { name: 'notes', label: 'Notes', type: 'textarea', full: true },
   ];
   return (
