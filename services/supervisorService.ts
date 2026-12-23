@@ -1,5 +1,6 @@
 import axios from 'axios';
 import api from '../lib/axios';
+import { dateParams, type Decimal, type GodownStock } from './dashboardService';
 import type { InwardTruck } from './weighbridgeService';
 
 export interface MandiUpdatePayload {
@@ -25,6 +26,16 @@ export interface SupervisorDashboard {
   my_total_mandi_updates: number;
   my_today_mandi_updates: number;
   pending_mandi_update_count: number;
+  pending_godown_unloading_count?: number;
+  today_godown_unloading_count?: number;
+  total_raw_paddy_available_kg?: Decimal;
+  total_raw_paddy_available_bags?: number;
+  godown_stock_summary?: GodownStock[];
+  running_milling_batches_count?: number;
+  today_completed_milling_batches_count?: number;
+  unpacked_head_rice_kg?: Decimal;
+  unpacked_broken_rice_kg?: Decimal;
+  pending_rate_entry_count?: number;
 }
 
 export const supervisorService = {
@@ -41,10 +52,10 @@ export const supervisorService = {
     return response.data;
   },
 
-  // GET /staff/supervisor/dashboard?date=YYYY-MM-DD (date optional, server default = today UTC).
+  // GET /staff/supervisor/dashboard?target_date=YYYY-MM-DD (date optional, server default = today UTC).
   // Falls back to the workflow alias GET /supervisor/inward/dashboard when the primary route is missing.
   getDashboard: async (date?: string): Promise<SupervisorDashboard> => {
-    const params = date ? { date } : undefined;
+    const params = dateParams(date);
     try {
       const res = await api.get<SupervisorDashboard>('/staff/supervisor/dashboard', { params });
       return res.data;

@@ -34,6 +34,7 @@ import {
   type Shift,
   type ShiftAssignment,
 } from '../../services/attendanceService';
+import HrComplianceSummary from './dashboard/HrComplianceSummary';
 import { staffService, type StaffListItem } from '../../services/staffService';
 import { MapLink, SelfieThumb, resolveMapUrl } from './AttendanceProof';
 import { ConfirmDialog } from './hr/HrUi';
@@ -347,6 +348,8 @@ function DashboardTab({ primary }: { primary: string }) {
               </div>
             ))}
           </div>
+
+          <HrComplianceSummary data={data} />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className={`${cardCls} p-5 space-y-3`}>

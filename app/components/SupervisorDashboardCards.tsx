@@ -4,9 +4,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, ClipboardList, MapPinned, RefreshCw, Scale, ShieldCheck } from 'lucide-react';
 import { supervisorService, type SupervisorDashboard } from '../../services/supervisorService';
 import { extractErrorMessage } from '../../lib/inward';
+import { GodownStockSummary, Section, Tiles, count, kg } from './dashboard/DashboardKit';
 
 /**
- * Supervisor KPI cards - GET /staff/supervisor/dashboard?date=YYYY-MM-DD
+ * Supervisor KPI cards - GET /staff/supervisor/dashboard?target_date=YYYY-MM-DD
  * (alias GET /supervisor/inward/dashboard). Roles: supervisor, admin, owner.
  */
 export default function SupervisorDashboardCards() {
@@ -96,6 +97,30 @@ export default function SupervisorDashboardCards() {
           accent
         />
       </div>
+
+      {data && (
+        <div className="space-y-5 pt-2">
+          <Tiles items={[
+            { label: 'Pending rate entry', value: count(data.pending_rate_entry_count), hint: 'Open inward settlement', href: '/dashboard/inward-settlement' },
+          ]} />
+          <Section title="Godown">
+            <Tiles items={[
+              { label: 'Pending unloading', value: count(data.pending_godown_unloading_count) },
+              { label: 'Unloaded today', value: count(data.today_godown_unloading_count) },
+              { label: 'Raw paddy available', value: kg(data.total_raw_paddy_available_kg), hint: `${count(data.total_raw_paddy_available_bags)} bags` },
+            ]} />
+          </Section>
+          <GodownStockSummary rows={data.godown_stock_summary} />
+          <Section title="Milling">
+            <Tiles items={[
+              { label: 'Running batches', value: count(data.running_milling_batches_count) },
+              { label: 'Completed today', value: count(data.today_completed_milling_batches_count) },
+              { label: 'Unpacked head rice', value: kg(data.unpacked_head_rice_kg) },
+              { label: 'Unpacked broken rice', value: kg(data.unpacked_broken_rice_kg) },
+            ]} />
+          </Section>
+        </div>
+      )}
     </section>
   );
 }

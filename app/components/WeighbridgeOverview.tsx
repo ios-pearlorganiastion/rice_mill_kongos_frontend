@@ -20,6 +20,7 @@ import {
 import { extractErrorMessage, formatKg } from '../../lib/inward';
 import { useTheme } from '../context/ThemeContext';
 import InwardStatusBadge from './InwardStatusBadge';
+import { GodownStockSummary, Tiles, count } from './dashboard/DashboardKit';
 
 function formatWeightNum(val?: number | string | null): string {
   if (val === null || val === undefined || val === '') return '—';
@@ -235,6 +236,14 @@ export default function WeighbridgeOverview() {
           </div>
         </div>
       </div>
+
+      <Tiles items={[
+        { label: 'Pending godown unloading', value: count(dashboard?.pending_godown_unloading_count) },
+        { label: 'Godown unloaded today', value: count(dashboard?.godown_unloaded_today_count) },
+        { label: 'Ready for tare (unloaded)', value: count(dashboard?.ready_for_tare_after_unloading_count), href: '/dashboard/inward-settlement' },
+      ]} />
+
+      <GodownStockSummary rows={dashboard?.godown_stock_summary} />
 
       {/* Recent Weighments Register */}
       <section className="rounded-2xl bg-white border border-slate-200/80 shadow-xs p-6 space-y-4">

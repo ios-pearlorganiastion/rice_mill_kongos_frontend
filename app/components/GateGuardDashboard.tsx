@@ -6,6 +6,7 @@ import { RefreshCw, Truck, UserCheck, Clock, Warehouse, Scale, ChevronRight } fr
 import { gateService, type GateGuardDashboard as DashboardData } from '../../services/gateService';
 import { extractErrorMessage, splitDateTime } from '../../lib/inward';
 import InwardStatusBadge from './InwardStatusBadge';
+import { GodownStockSummary, Tiles, count } from './dashboard/DashboardKit';
 
 export default function GateGuardDashboard() {
   const [date, setDate] = useState('');
@@ -107,6 +108,13 @@ export default function GateGuardDashboard() {
         </span>
       </div>
 
+      <Tiles items={[
+        { label: 'Pending godown unloading', value: count(data?.pending_godown_unloading_count) },
+        { label: 'Unloaded today', value: count(data?.godown_unloaded_today_count) },
+      ]} />
+
+      <GodownStockSummary rows={data?.godown_stock_summary} />
+
       <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-950 dark:text-white">Live recent activity</h2>
@@ -115,13 +123,14 @@ export default function GateGuardDashboard() {
           </Link>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-xs">
+          <table className="w-full min-w-[900px] text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 font-bold text-slate-700 dark:border-slate-800 dark:text-slate-300">
                 <th className="px-3 pb-3">Gate token</th>
                 <th className="px-3 pb-3">Vehicle</th>
                 <th className="px-3 pb-3">Driver</th>
                 <th className="px-3 pb-3">Material</th>
+                <th className="px-3 pb-3">Godown</th>
                 <th className="px-3 pb-3 text-right">Gross (kg)</th>
                 <th className="px-3 pb-3">Gate entry</th>
                 <th className="px-3 pb-3">Verified by</th>
@@ -131,7 +140,7 @@ export default function GateGuardDashboard() {
             <tbody className="divide-y divide-slate-100 font-medium text-slate-800 dark:divide-slate-800 dark:text-slate-200">
               {!data || data.recent_gate_entries.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center font-medium text-slate-600 dark:text-slate-400">
+                  <td colSpan={9} className="py-8 text-center font-medium text-slate-600 dark:text-slate-400">
                     {loading ? 'Loading…' : 'No gate entries for this date.'}
                   </td>
                 </tr>
@@ -149,6 +158,7 @@ export default function GateGuardDashboard() {
                       <div className="text-slate-900 dark:text-slate-100">{row.material_type || '—'}</div>
                       <div className="text-[10px] font-medium text-slate-600 dark:text-slate-400">{row.procurement_channel}</div>
                     </td>
+                    <td className="px-3 py-3.5">{row.godown_number ?? '-'}</td>
                     <td className="px-3 py-3.5 text-right font-mono font-semibold tabular-nums text-slate-950 dark:text-white">
                       {row.gross_weight_kg != null ? Number(row.gross_weight_kg).toLocaleString('en-IN') : '—'}
                     </td>

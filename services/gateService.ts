@@ -1,5 +1,6 @@
 import api from '../lib/axios';
 import { clean, rowsOf, type Row } from './moduleHttp';
+import { dateParams, type GodownStock } from './dashboardService';
 import type { InwardListResponse, InwardTruck } from './weighbridgeService';
 
 /**
@@ -24,6 +25,7 @@ export interface GateGuardRecentEntry {
   gate_entry_date_time: string | null;
   status: string;
   verified_by_name: string | null;
+  godown_number?: string | number | null;
 }
 
 export interface GateGuardDashboard {
@@ -45,6 +47,9 @@ export interface GateGuardDashboard {
   today_total_gross_weight_kg: string;
   today_total_gross_weight_mt: string;
   recent_gate_entries: GateGuardRecentEntry[];
+  pending_godown_unloading_count?: number;
+  godown_unloaded_today_count?: number;
+  godown_stock_summary?: GodownStock[];
 }
 
 export interface GateEntryUpdatePayload {
@@ -98,10 +103,10 @@ export const gateService = {
     return { total: data?.total ?? data?.items?.length ?? 0, items: data?.items ?? [] };
   },
 
-  // GET /staff/gate_guard/dashboard?date=YYYY-MM-DD
+  // GET /staff/gate_guard/dashboard?target_date=YYYY-MM-DD
   getDashboard: async (date?: string): Promise<GateGuardDashboard> => {
     const response = await api.get<GateGuardDashboard>(GATE_ENDPOINTS.dashboard, {
-      params: date ? { date } : undefined,
+      params: dateParams(date),
     });
     return response.data;
   },

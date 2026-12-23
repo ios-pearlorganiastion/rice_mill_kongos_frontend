@@ -1,4 +1,5 @@
 import api from '../lib/axios';
+import { dateParams, type GodownStock } from './dashboardService';
 
 /**
  * Revised inward workflow (v2.0 - "Weighbridge First"):
@@ -156,6 +157,10 @@ export interface WeighbridgeDashboard {
   today_net_weight_kg: string;
   today_net_weight_quintals: string;
   today_net_weight_mt: string;
+  pending_godown_unloading_count?: number;
+  godown_unloaded_today_count?: number;
+  ready_for_tare_after_unloading_count?: number;
+  godown_stock_summary?: GodownStock[];
 }
 
 /** Only WEIGHBRIDGE_REGISTERED rows can be edited / deleted (backend returns 400 otherwise). */
@@ -214,10 +219,10 @@ export const weighbridgeService = {
     return response.data;
   },
 
-  // GET /staff/weighbridge/dashboard?date=YYYY-MM-DD  (date optional)
+  // GET /staff/weighbridge/dashboard?target_date=YYYY-MM-DD  (date optional)
   getDashboard: async (date?: string): Promise<WeighbridgeDashboard> => {
     const response = await api.get<WeighbridgeDashboard>(INWARD_ENDPOINTS.dashboard, {
-      params: date ? { date } : undefined,
+      params: dateParams(date),
     });
     return response.data;
   },

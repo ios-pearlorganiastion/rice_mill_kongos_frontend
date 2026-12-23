@@ -135,6 +135,11 @@ export interface HrDashboard {
   qr_scan_punches_count: number;
   self_button_punches_count: number;
   hr_manual_punches_count: number;
+  target_date?: string;
+  pending_kyc_count?: number;
+  monthly_statements_draft_count?: number;
+  monthly_statements_submitted_count?: number;
+  shift_wise_headcount?: { shift_name: string; present_count: number; on_duty_count: number }[];
 }
 
 export interface HrRecordsParams {
