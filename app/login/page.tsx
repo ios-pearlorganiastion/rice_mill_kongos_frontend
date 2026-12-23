@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, type FormEvent } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { authService } from '../../services/authService';
 import { extractApiError } from '../../lib/apiHelpers';
@@ -12,8 +13,6 @@ const LanguageSelector = dynamic(() => import('../components/LanguageSelector'),
   ssr: false,
 });
 import {
-  Moon,
-  Sun,
   RefreshCw,
   AlertCircle,
   CheckCircle2,
@@ -30,7 +29,7 @@ const extractErrorMessage = (err: unknown) =>
 
 export default function LoginPage() {
   const router = useRouter();
-  const { accent, resolvedMode, setThemeMode } = useTheme();
+  const { accent, resolvedMode } = useTheme();
   const { t } = useLanguage();
 
   // 🟢 Safe Translation Helper
@@ -276,47 +275,41 @@ export default function LoginPage() {
       {/* Common Public Navbar (matches Interp by Kognos site-plan) */}
       <header className="relative z-10 bg-[#112b50] text-[#fffaf0] border-b-2 border-[#11213a]">
         <div className="mx-auto flex w-full max-w-[1360px] items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <a href="/" className="flex items-baseline gap-2.5 shrink-0 no-underline">
+          <Link href="/" className="flex items-baseline gap-2.5 shrink-0 no-underline">
             <span className="font-black uppercase tracking-tighter text-white text-[32px] leading-none">
               INTERP
             </span>
             <span className="text-xs font-mono text-[#ffe3a3]">
               by Kognos
             </span>
-          </a>
+          </Link>
 
           <div className="flex items-center gap-8 shrink-0">
             <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-[15px] font-bold text-[#fffaf0]">
-              <a href="/#plan" className="hover:text-[#ffbd3b] transition-colors">
+              <Link href="/#plan" className="hover:text-[#ffbd3b] transition-colors">
                 The plan
-              </a>
-              <a href="/#lot" className="hover:text-[#ffbd3b] transition-colors">
+              </Link>
+              <Link href="/#lot" className="hover:text-[#ffbd3b] transition-colors">
                 One lot
-              </a>
-              <a href="/#teams" className="hover:text-[#ffbd3b] transition-colors">
+              </Link>
+              <Link href="/#teams" className="hover:text-[#ffbd3b] transition-colors">
                 Teams
-              </a>
-              <a href="/#faq" className="hover:text-[#ffbd3b] transition-colors">
+              </Link>
+              <Link href="/#faq" className="hover:text-[#ffbd3b] transition-colors">
                 Questions
-              </a>
+              </Link>
             </nav>
 
             <div className="flex items-center gap-3 shrink-0">
               <div className="h-10 flex items-center">
                 <LanguageSelector />
               </div>
-              <a
-                href="/#visit"
-                className="inline-flex items-center justify-center h-12 px-6 bg-[#ffbd3b] text-[#11213a] text-[15px] font-bold hover:brightness-95 transition whitespace-nowrap"
-              >
-                Book a visit
-              </a>
-              <a
+              <Link
                 href="/login"
                 className="inline-flex items-center justify-center h-12 px-6 border-[1.5px] border-[#ffbd3b] text-[#ffbd3b] text-[15px] font-bold hover:bg-[#ffbd3b] hover:text-[#11213a] transition whitespace-nowrap"
               >
                 Login
-              </a>
+              </Link>
             </div>
           </div>
         </div>

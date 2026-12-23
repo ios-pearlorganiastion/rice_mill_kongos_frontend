@@ -348,9 +348,6 @@ export default function PublicLanding() {
   const [selectedRoomId, setSelectedRoomId] = useState('weigh');
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [scrollMarkPct, setScrollMarkPct] = useState(0);
-  const [drawFirst, setDrawFirst] = useState('gate');
-  const [millName, setMillName] = useState('');
-  const [formSent, setFormSent] = useState(false);
 
   const stepRefs = useRef<(HTMLLIElement | null)[]>([]);
 
@@ -444,9 +441,6 @@ export default function PublicLanding() {
 
             <div className="flex items-center gap-2.5 shrink-0">
               <LanguageSelector />
-              <a className="btn alt" href="#visit">
-                {copy.btn_visit}
-              </a>
               <Link className="btn outline" href="/login">
                 {copy.btn_login}
               </Link>
@@ -486,12 +480,12 @@ export default function PublicLanding() {
             <div className="hero-side">
               <p className="lead">{selectedMillId === 'rice' ? copy.hero_lead : activeMill.lead}</p>
               <div className="acts">
-                <a className="btn" href="#visit">
-                  <span>{copy.btn_visit}</span>
+                <Link className="btn" href="/login">
+                  <span>{copy.btn_login}</span>
                   <svg viewBox="0 0 24 24">
                     <path d="M5 12h14m-6-6 6 6-6 6" />
                   </svg>
-                </a>
+                </Link>
                 <a className="link" href="#lot">
                   <span>{copy.hero_follow}</span>
                   <svg viewBox="0 0 24 24">
@@ -813,98 +807,6 @@ export default function PublicLanding() {
             </div>
           </div>
         </section>
-
-        {/* Book a visit */}
-        <section className="band" id="visit">
-          <div className="wrap visit-grid">
-            <div className="head-copy">
-              <h2>{copy.h_visit}</h2>
-              <p>{copy.p_visit}</p>
-            </div>
-            <form
-              className="tb"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (e.currentTarget.reportValidity()) setFormSent(true);
-              }}
-            >
-              <div className="tb-title bg-[#11213a] text-[#fffaf0] px-4 py-3 flex justify-between items-center col-span-full">
-                <b className="font-bold uppercase tracking-wide">{copy.f_title}</b>
-                <span className="mono text-xs text-[#ffe3a3]">{copy.f_sheet}</span>
-              </div>
-              {!formSent ? (
-                <>
-                  <div className="cell">
-                    <label htmlFor="f-name">{copy.f_name}</label>
-                    <input id="f-name" name="name" required placeholder={copy.placeholders.name} />
-                  </div>
-                  <div className="cell">
-                    <label htmlFor="f-mill">{copy.f_mill}</label>
-                    <input
-                      id="f-mill"
-                      name="mill"
-                      required
-                      value={millName}
-                      onChange={(e) => setMillName(e.target.value)}
-                      placeholder={copy.placeholders.mill}
-                    />
-                  </div>
-                  <div className="cell">
-                    <label htmlFor="f-town">{copy.f_town}</label>
-                    <input id="f-town" name="town" placeholder={copy.placeholders.town} />
-                  </div>
-                  <div className="cell">
-                    <label htmlFor="f-phone">{copy.f_phone}</label>
-                    <input id="f-phone" name="tel" type="tel" required placeholder={copy.placeholders.phone} />
-                  </div>
-                  <fieldset>
-                    <legend>{copy.f_legend}</legend>
-                    <div className="chips">
-                      {copy.chips.map(([val, label]) => (
-                        <label key={val} className={drawFirst === val ? 'on' : undefined}>
-                          <input
-                            type="radio"
-                            name="first"
-                            value={val}
-                            checked={drawFirst === val}
-                            onChange={() => setDrawFirst(val)}
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <div className="go">
-                    <small>{copy.f_scale}</small>
-                    <button className="btn" type="submit">
-                      <span>{copy.btn_visit}</span>
-                      <svg viewBox="0 0 24 24">
-                        <path d="M5 12h14m-6-6 6 6-6 6" />
-                      </svg>
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className="sent">
-                  <h3>{copy.f_sent_title}</h3>
-                  <p>
-                    We will call you to fix a day for <b>{millName || 'your mill'}</b>.
-                  </p>
-                  <button
-                    type="button"
-                    className="btn w-fit"
-                    onClick={() => {
-                      setFormSent(false);
-                      setMillName('');
-                    }}
-                  >
-                    {copy.f_sent_again}
-                  </button>
-                </div>
-              )}
-            </form>
-          </div>
-        </section>
       </main>
 
       <footer>
@@ -938,13 +840,13 @@ export default function PublicLanding() {
               <h4>{copy.footer_modules}</h4>
               <ul>
                 <li>
-                  <a href="#visit">{copy.footer_mod_links[0]}</a>
+                  <a href="#plan">{copy.footer_mod_links[0]}</a>
                 </li>
                 <li>
-                  <a href="#visit">{copy.footer_mod_links[1]}</a>
+                  <a href="#lot">{copy.footer_mod_links[1]}</a>
                 </li>
                 <li>
-                  <a href="#visit">{copy.footer_mod_links[2]}</a>
+                  <a href="#teams">{copy.footer_mod_links[2]}</a>
                 </li>
                 <li>
                   <Link href="/login">{copy.footer_portal}</Link>
