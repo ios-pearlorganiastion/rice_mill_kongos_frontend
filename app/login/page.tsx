@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, type FormEvent } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { authService } from '../../services/authService';
 import { extractApiError } from '../../lib/apiHelpers';
@@ -12,8 +13,6 @@ const LanguageSelector = dynamic(() => import('../components/LanguageSelector'),
   ssr: false,
 });
 import {
-  Moon,
-  Sun,
   RefreshCw,
   AlertCircle,
   CheckCircle2,
@@ -30,7 +29,7 @@ const extractErrorMessage = (err: unknown) =>
 
 export default function LoginPage() {
   const router = useRouter();
-  const { accent, resolvedMode, setThemeMode } = useTheme();
+  const { accent, resolvedMode } = useTheme();
   const { t } = useLanguage();
 
   // 🟢 Safe Translation Helper
@@ -242,101 +241,100 @@ export default function LoginPage() {
         }
       `}</style>
 
-      {/* Layer 1: Vibrant Fluid Aurora Mesh Orbs */}
-      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-        {/* Emerald Glow (Rice Mill Plant) */}
-        <div
-          className="anim-erp-mesh-1 absolute -top-48 -right-32 w-[46rem] h-[46rem] rounded-full blur-[140px] opacity-60 dark:opacity-30"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(16,185,129,0.9) 0%, rgba(5,150,105,0.6) 45%, rgba(4,120,87,0.15) 70%, transparent 85%)',
-          }}
-        />
-
-        {/* Warm Golden Harvest Amber Glow (Paddy Stock) */}
-        <div
-          className="anim-erp-mesh-2 absolute -bottom-48 -left-32 w-[44rem] h-[44rem] rounded-full blur-[150px] opacity-50 dark:opacity-25"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(245,158,11,0.85) 0%, rgba(217,119,6,0.5) 45%, rgba(180,83,9,0.15) 70%, transparent 85%)',
-          }}
-        />
-
-        {/* Deep Cyan / Industrial Teal Center Glow */}
-        <div
-          className="anim-erp-mesh-3 absolute top-1/2 left-1/2 w-[42rem] h-[42rem] rounded-full blur-[160px] pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(13,148,136,0.55) 0%, rgba(15,118,110,0.3) 50%, transparent 80%)',
-          }}
-        />
-      </div>
-
-      {/* Layer 2: Clean Architectural Grid Lines (NO DOTS) */}
+      {/* Layer 1: Architectural Drafting Grid Background */}
       <div
-        className="absolute inset-0 pointer-events-none z-0 opacity-40 dark:opacity-25"
+        className="absolute inset-0 pointer-events-none z-0"
         style={{
+          backgroundColor: isDark ? '#0b1729' : '#fffaf0',
           backgroundImage: isDark
-            ? 'linear-gradient(to right, rgba(52, 211, 153, 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(52, 211, 153, 0.12) 1px, transparent 1px)'
-            : 'linear-gradient(to right, rgba(5, 150, 105, 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(5, 150, 105, 0.12) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-          maskImage: 'radial-gradient(ellipse 85% 80% at 50% 50%, #000 65%, transparent 100%)',
-          WebkitMaskImage: 'radial-gradient(ellipse 85% 80% at 50% 50%, #000 65%, transparent 100%)',
+            ? 'linear-gradient(to right, rgba(255, 189, 59, 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 189, 59, 0.08) 1px, transparent 1px)'
+            : 'linear-gradient(to right, rgba(17, 43, 80, 0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 43, 80, 0.07) 1px, transparent 1px)',
+          backgroundSize: '36px 36px',
         }}
       />
 
-      {/* Layer 3: ERP Telemetry Scanning Laser Sweep (Zero dots, pure sweeping line) */}
-      <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 dark:via-emerald-300 to-transparent pointer-events-none z-0 anim-sweep-beam shadow-[0_0_18px_rgba(52,211,153,0.85)]" />
-
-      {/* Header */}
-      <header className="relative z-10 flex items-center justify-between px-4 py-3 sm:px-8 sm:py-5 border-b border-slate-200/60 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/60 backdrop-blur-md">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="flex size-7 items-center justify-center rounded-lg text-sm font-bold text-white shadow-xs select-none"
-            style={{ backgroundColor: accent.primary }}
-          >
-            {t('ui_a7ee38bb7be4')}</span>
-          <span className="flex flex-col leading-tight">
-            <span className="font-semibold text-slate-900 dark:text-white">{t('ui_66e83e42f8e1')}</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">{t('ui_a651d805bc71')}</span>
-          </span>
+      {/* Top Amber Measuring Tape (matches Interp home screen) */}
+      <div
+        aria-hidden="true"
+        className="relative z-10 w-full h-8 bg-[#ffbd3b] border-b border-[#11213a]/20 overflow-hidden select-none"
+        style={{
+          backgroundImage:
+            'repeating-linear-gradient(to right, #11213a 0, #11213a 1px, transparent 1px, transparent 12px), repeating-linear-gradient(to right, #11213a 0, #11213a 1.5px, transparent 1.5px, transparent 60px)',
+          backgroundSize: '100% 5px, 100% 11px',
+          backgroundPosition: 'top left, top left',
+          backgroundRepeat: 'no-repeat',
+        }}
+      >
+        <div className="flex justify-between px-6 pt-3.5 text-[10px] font-mono font-semibold text-[#11213a]/85 leading-none">
+          {Array.from({ length: 18 }, (_, i) => (
+            <span key={i}>{i + 1}</span>
+          ))}
         </div>
+      </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="scale-90 sm:scale-100 origin-right">
-            <LanguageSelector />
+      {/* Common Public Navbar (matches Interp by Kognos site-plan) */}
+      <header className="relative z-10 bg-[#112b50] text-[#fffaf0] border-b-2 border-[#11213a]">
+        <div className="mx-auto flex w-full max-w-[1360px] items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <Link href="/" className="flex items-baseline gap-2.5 shrink-0 no-underline">
+            <span className="font-black uppercase tracking-tighter text-white text-[32px] leading-none">
+              INTERP
+            </span>
+            <span className="text-xs font-mono text-[#ffe3a3]">
+              by Kognos
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-8 shrink-0">
+            <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-[15px] font-bold text-[#fffaf0]">
+              <Link href="/#plan" className="hover:text-[#ffbd3b] transition-colors">
+                The plan
+              </Link>
+              <Link href="/#lot" className="hover:text-[#ffbd3b] transition-colors">
+                One lot
+              </Link>
+              <Link href="/#teams" className="hover:text-[#ffbd3b] transition-colors">
+                Teams
+              </Link>
+              <Link href="/#faq" className="hover:text-[#ffbd3b] transition-colors">
+                Questions
+              </Link>
+            </nav>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="h-10 flex items-center">
+                <LanguageSelector />
+              </div>
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center h-12 px-6 border-[1.5px] border-[#ffbd3b] text-[#ffbd3b] text-[15px] font-bold hover:bg-[#ffbd3b] hover:text-[#11213a] transition whitespace-nowrap"
+              >
+                Login
+              </Link>
+            </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setThemeMode(isDark ? 'light' : 'dark')}
-            className="flex size-9 items-center justify-center rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs cursor-pointer"
-            title={isDark ? getT('switch_day_mode', 'Switch to Day Mode') : getT('switch_night_mode', 'Switch to Night Mode')}
-          >
-            {isDark ? (
-              <Sun className="size-4 text-amber-400" />
-            ) : (
-              <Moon className="size-4 text-slate-600" />
-            )}
-          </button>
         </div>
       </header>
 
       {/* Main Container */}
       <main className="relative z-10 flex flex-1 items-start justify-center px-4 pt-12 pb-24 sm:items-center sm:pt-0">
         
-        {/* Elevated ERP Card Container with Dynamic Aura Glow */}
+        {/* Blueprint Title-Block Login Card */}
         <div className="relative w-full max-w-sm">
           
-          {/* Ambient Card Backlight Aura */}
-          <div className="anim-aura-pulse absolute -inset-1.5 rounded-3xl bg-gradient-to-r from-emerald-500/30 via-teal-500/20 to-amber-500/30 blur-xl pointer-events-none" />
-
           {/* Main Card Surface */}
-          <div className="relative w-full rounded-2xl border border-white/80 dark:border-slate-700/60 bg-white/85 dark:bg-slate-900/85 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl shadow-emerald-950/10 dark:shadow-black/70">
+          <div className="relative w-full rounded-none border-2 border-[#11213a] dark:border-[#ffbd3b]/60 bg-[#fffaf0] dark:bg-[#11213a] overflow-hidden shadow-[8px_8px_0px_0px_rgba(17,43,80,0.95)] dark:shadow-[8px_8px_0px_0px_rgba(255,189,59,0.28)]">
             
-            {/* Top Enterprise Accent Line */}
-            <div className="absolute top-0 inset-x-8 h-[2px] bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400 rounded-full" />
+            {/* Title-Block Top Bar */}
+            <div className="flex items-center justify-between bg-[#11213a] dark:bg-[#0b1729] px-5 py-2.5 text-[#fffaf0] border-b-2 border-[#11213a] dark:border-[#ffbd3b]/40">
+              <span className="text-xs font-extrabold uppercase tracking-widest text-[#ffbd3b]">
+                Access · Portal
+              </span>
+              <span className="text-[11px] font-mono text-[#ffe3a3]">
+                Sheet 1 of 1
+              </span>
+            </div>
+
+            <div className="p-6 sm:p-8">
 
             {apiMessage && (
               <div
@@ -503,6 +501,7 @@ export default function LoginPage() {
                 )}
               </form>
             )}
+            </div>
           </div>
         </div>
       </main>
