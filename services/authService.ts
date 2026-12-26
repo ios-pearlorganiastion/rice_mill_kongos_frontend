@@ -1,4 +1,5 @@
 import api from '../lib/axios';
+import { unregisterPush } from '../lib/fcm';
 
 export interface SendOtpResponse {
   detail: string;
@@ -271,6 +272,7 @@ export const authService = {
 
   logout: () => {
     if (typeof window !== 'undefined') {
+      unregisterPush(); // needs the access token, so it runs first
       localStorage.removeItem('access_token');
       localStorage.removeItem('token_type');
       localStorage.removeItem('user_role');

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import React, { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Banknote,
   CheckCircle2,
@@ -1152,13 +1153,27 @@ function AllInvoicesTab() {
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 export default function InwardSettlementPage() {
+  return (
+    <Suspense fallback={null}>
+      <LinkedInwardSettlement />
+    </Suspense>
+  );
+}
+
+/** Notification links pass ?tab=&token=. A new link remounts the page with those values. */
+function LinkedInwardSettlement() {
+  const params = useSearchParams();
+  return <InwardSettlement key={params.toString()} linkedTab={params.get('tab') as TabId | null} linkedToken={params.get('token') || ''} />;
+}
+
+function InwardSettlement({ linkedTab, linkedToken }: { linkedTab: TabId | null; linkedToken: string }) {
   const role = useSyncExternalStore(subscribeToStorage, getStoredRole, () => '');
   const allowed: TabId[] = FULL_ACCESS.includes(role) || !role ? TABS.map((t) => t.id) : ROLE_TABS[role] || [];
   const visibleTabs = TABS.filter((t) => allowed.includes(t.id));
 
-  const [selected, setSelected] = useState<TabId | null>(null);
-  const [tokenInput, setTokenInput] = useState('');
-  const [token, setToken] = useState('');
+  const [selected, setSelected] = useState<TabId | null>(linkedTab);
+  const [tokenInput, setTokenInput] = useState(linkedToken);
+  const [token, setToken] = useState(linkedToken);
 
   const active = visibleTabs.find((t) => t.id === selected) || visibleTabs[0];
 

@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { authService } from '../../services/authService';
+import { discardStalePushToken } from '../../lib/fcm';
 import { extractApiError } from '../../lib/apiHelpers';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -57,6 +58,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const token = localStorage.getItem('access_token')?.trim();
+      if (!token) void discardStalePushToken();
       if (token) {
         router.replace('/dashboard');
       }

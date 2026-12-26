@@ -11,6 +11,7 @@ import {
   subscribeToStorage,
   type UserProfile,
 } from '../../services/authService';
+import NotificationBell from '../components/notifications/NotificationBell';
 import { AttendanceProvider, useAttendanceContext } from './attendance/AttendanceContext';
 import {
   Home,
@@ -677,6 +678,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Quick Header Punch In / Punch Out Button */}
             <HeaderDutyPill />
+
+            <NotificationBell
+              isOwner={normalizedRole === 'owner'}
+              allowedPaths={visibleNavGroups.flatMap((g) => g.items.map((i) => i.href))}
+            />
 
             <button
               type="button"
