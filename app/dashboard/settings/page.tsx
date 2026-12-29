@@ -63,7 +63,7 @@ export default function SettingsPage() {
     }
   }, [accountSnapshot]);
 
-  const accentKeys: AccentColorKey[] = ['lavender', 'blue', 'teal', 'ochre', 'graphite', 'green'];
+  const accentKeys: AccentColorKey[] = ['blueprint', 'lavender', 'blue', 'teal', 'ochre', 'graphite', 'green'];
 
   return (
     <div className="space-y-6 max-w-4xl animate-in fade-in duration-300">
