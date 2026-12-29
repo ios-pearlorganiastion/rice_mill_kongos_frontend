@@ -1,4 +1,4 @@
-export type AccentColorKey = 'lavender' | 'blue' | 'teal' | 'ochre' | 'graphite' | 'green';
+export type AccentColorKey = 'blueprint' | 'lavender' | 'blue' | 'teal' | 'ochre' | 'graphite' | 'green';
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 export interface AccentPreset {
@@ -13,6 +13,16 @@ export interface AccentPreset {
 }
 
 export const ACCENT_PRESETS: Record<AccentColorKey, AccentPreset> = {
+  blueprint: {
+    key: 'blueprint',
+    label: 'Blueprint',
+    dotColor: '#ffbd3b',
+    primary: '#112b50',
+    hover: '#0b1e38',
+    lightBg: '#ffe3a3',
+    text: '#11213a',
+    ring: '#ffbd3b',
+  },
   lavender: {
     key: 'lavender',
     label: 'Lavender',

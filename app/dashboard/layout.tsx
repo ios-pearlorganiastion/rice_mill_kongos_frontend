@@ -491,8 +491,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (isAuthChecking || !isRouteAllowed) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#f7f5ff] dark:bg-[#0b0f19]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-teal-600 border-t-transparent" />
+      <div className="flex h-screen w-screen items-center justify-center bg-[#fffaf0] dark:bg-[#0b1729]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#112b50] dark:border-[#ffbd3b] border-t-transparent" />
       </div>
     );
   }
@@ -500,7 +500,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <AttendanceProvider>
     <div
-      className={`h-screen w-screen flex overflow-hidden font-sans transition-colors duration-200 ${resolvedMode === 'dark' ? 'dark bg-[#0b0f19] text-slate-100' : 'bg-[#f7f5ff] text-slate-800'
+      className={`h-screen w-screen flex overflow-hidden font-sans transition-colors duration-200 ${resolvedMode === 'dark' ? 'dark bg-[#0b1729] text-slate-100' : 'bg-[#fffaf0] text-[#11213a]'
         }`}
     >
       {/* Mobile Drawer Overlay */}
@@ -513,12 +513,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* 1. SIDEBAR */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-60 bg-white dark:bg-[#111726] border-r border-violet-100/90 dark:border-slate-800/80 flex flex-col justify-between shrink-0 transform transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 w-60 bg-[#fffaf0] dark:bg-[#11213a] border-r border-[#11213a]/15 dark:border-slate-800/80 flex flex-col justify-between shrink-0 transform transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
           }`}
       >
         <div className="flex flex-col h-full overflow-hidden">
           {/* Top Logo */}
-          <div className="h-16 px-5 border-b border-violet-100/90 dark:border-slate-800/80 flex items-center justify-between shrink-0">
+          <div className="h-16 px-5 border-b border-[#11213a]/15 dark:border-slate-800/80 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
               <div
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-xs"
@@ -570,15 +570,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       onClick={() => setSidebarOpen(false)}
                       className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${isActive
                         ? 'font-bold shadow-2xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-violet-50/60 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-[#efe8db]/70 dark:hover:bg-slate-800/60 hover:text-[#11213a] dark:hover:text-white'
                         }`}
                       style={{
                         backgroundColor: isActive
                           ? resolvedMode === 'dark'
-                            ? 'rgba(15, 118, 110, 0.25)'
+                            ? 'rgba(255, 189, 59, 0.16)'
                             : accent.lightBg
                           : undefined,
-                        color: isActive ? (resolvedMode === 'dark' ? '#2dd4bf' : accent.text) : undefined,
+                        color: isActive ? (resolvedMode === 'dark' ? '#ffbd3b' : accent.text) : undefined,
                       }}
                     >
                       <div
@@ -596,25 +596,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
 
         {/* Bottom Profile & Settings */}
-        <div className="p-3 border-t border-violet-100/90 dark:border-slate-800/80 space-y-2 shrink-0 bg-white dark:bg-[#111726]">
+        <div className="p-3 border-t border-[#11213a]/15 dark:border-slate-800/80 space-y-2 shrink-0 bg-[#fffaf0] dark:bg-[#11213a]">
           <Link
             href="/dashboard/settings"
             onClick={() => setSidebarOpen(false)}
             className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${pathname === '/dashboard/settings'
               ? 'font-bold shadow-2xs'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-violet-50/60 dark:hover:bg-slate-800'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-[#efe8db]/70 dark:hover:bg-slate-800'
               }`}
             style={{
               backgroundColor:
                 pathname === '/dashboard/settings'
                   ? resolvedMode === 'dark'
-                    ? 'rgba(15, 118, 110, 0.25)'
+                    ? 'rgba(255, 189, 59, 0.16)'
                     : accent.lightBg
                   : undefined,
               color:
                 pathname === '/dashboard/settings'
                   ? resolvedMode === 'dark'
-                    ? '#2dd4bf'
+                    ? '#ffbd3b'
                     : accent.text
                   : undefined,
             }}
@@ -625,7 +625,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <span>{t('settings')}</span>
           </Link>
 
-          <div className="flex items-center justify-between p-2 rounded-xl bg-violet-50/50 dark:bg-slate-800/60 border border-violet-100/90 dark:border-slate-800">
+          <div className="flex items-center justify-between p-2 rounded-xl bg-[#efe8db]/60 dark:bg-slate-800/60 border border-[#11213a]/10 dark:border-slate-800">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
                 className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-black shrink-0 uppercase shadow-xs"
@@ -656,7 +656,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* 2. STICKY NAVBAR */}
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden">
-        <header className="sticky top-0 z-30 w-full backdrop-blur-md bg-white/90 dark:bg-[#111726]/90 border-b border-violet-100/90 dark:border-slate-800/80 px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 transition-colors shadow-2xs">
+        <header className="sticky top-0 z-30 w-full backdrop-blur-md bg-[#fffaf0]/95 dark:bg-[#11213a]/95 border-b border-[#11213a]/15 dark:border-slate-800/80 px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 transition-colors shadow-2xs">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen(true)}

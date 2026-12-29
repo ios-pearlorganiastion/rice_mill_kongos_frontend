@@ -29,7 +29,7 @@ function getStoredAccent(): AccentColorKey {
   const savedAccent = localStorage.getItem('kognos_accent');
   return savedAccent && Object.prototype.hasOwnProperty.call(ACCENT_PRESETS, savedAccent)
     ? (savedAccent as AccentColorKey)
-    : 'teal';
+    : 'blueprint';
 }
 
 function getStoredMode(): ThemeMode {
@@ -57,7 +57,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const accentKey = useSyncExternalStore<AccentColorKey>(
     subscribeToTheme,
     getStoredAccent,
-    () => 'teal'
+    () => 'blueprint'
   );
   const mode = useSyncExternalStore<ThemeMode>(subscribeToTheme, getStoredMode, () => 'light');
   const systemPrefersDark = useSyncExternalStore<boolean>(
@@ -83,10 +83,10 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     notifyThemeListeners();
   };
 
-  const activeAccent = ACCENT_PRESETS[accentKey] || ACCENT_PRESETS.teal;
+  const activeAccent = ACCENT_PRESETS[accentKey] || ACCENT_PRESETS.blueprint;
 
   const cycleTheme = () => {
-    const keys: AccentColorKey[] = ['lavender', 'blue', 'teal', 'ochre', 'graphite', 'green'];
+    const keys: AccentColorKey[] = ['blueprint', 'lavender', 'blue', 'teal', 'ochre', 'graphite', 'green'];
     const nextIndex = (keys.indexOf(accentKey) + 1) % keys.length;
     handleSetAccent(keys[nextIndex]);
   };
