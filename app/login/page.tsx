@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 
 const RESEND_AFTER_SECONDS = 30;
+// Set to false to re-enable the 2-step SMTP/OTP login flow later.
+const USE_DIRECT_LOGIN = true;
 
 const extractErrorMessage = (err: unknown) =>
   extractApiError(err, { fallback: 'Server request failed', includeLoc: false, arraySep: ' | ' });
@@ -81,6 +83,29 @@ export default function LoginPage() {
     setApiMessage(null);
 
     try {
+      if (USE_DIRECT_LOGIN) {
+        const res = await authService.directLogin(email.trim(), password.trim());
+
+        localStorage.setItem('access_token', res.access_token);
+        localStorage.setItem('token_type', res.token_type);
+        localStorage.setItem('user_role', res.role);
+        localStorage.setItem('kognos_role', JSON.stringify({ id: res.role, label: res.role_display || res.role }));
+        localStorage.setItem('kognos_user', res.user?.full_name || res.profile?.name || email.trim());
+        localStorage.setItem('user_email', res.user?.email || email.trim());
+        if (res.user?.mobile) localStorage.setItem('user_mobile', res.user.mobile);
+
+        if (res.profile) {
+          localStorage.setItem('user_profile', JSON.stringify(res.profile));
+        } else if (res.user) {
+          localStorage.setItem('user_profile', JSON.stringify(res.user));
+        } else {
+          localStorage.removeItem('user_profile');
+        }
+
+        router.push('/dashboard');
+        return;
+      }
+
       const result = await authService.loginWithEmail(email.trim(), password.trim());
       setStep('code');
       setCode('');
@@ -364,7 +389,9 @@ export default function LoginPage() {
                   </h1>
 
                   <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400 leading-normal">
-                    Enter your email and password to receive a one-time verification code.
+                    {USE_DIRECT_LOGIN
+                      ? 'Enter your email and password to access your dashboard.'
+                      : 'Enter your email and password to receive a one-time verification code.'}
                   </p>
                 </div>
 
@@ -429,10 +456,10 @@ export default function LoginPage() {
                   {isSendingOtp ? (
                     <>
                       <RefreshCw className="size-3.5 animate-spin" />
-                      <span>Sending verification code...</span>
+                      <span>{USE_DIRECT_LOGIN ? 'Signing in...' : 'Sending verification code...'}</span>
                     </>
                   ) : (
-                    <span>Send verification code</span>
+                    <span>{USE_DIRECT_LOGIN ? getT('sign_in', 'Sign in') : 'Send verification code'}</span>
                   )}
                 </button>
               </form>

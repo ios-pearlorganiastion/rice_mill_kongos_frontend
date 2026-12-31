@@ -151,6 +151,54 @@ export function getStoredRole(): string {
 }
 
 export const authService = {
+  // 🟢 1-STEP DIRECT LOGIN (Skips SMTP/OTP while email OTP is on hold)
+  directLogin: async (email: string, password: string): Promise<UnifiedLoginResult> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPassword = password.trim();
+
+    const res = await api.post<LoginResponse>('/auth/direct-login', {
+      email: cleanEmail,
+      password: cleanPassword,
+    });
+
+    const data = res.data;
+    const profile = data.profile || data.user;
+    const realName =
+      profile?.name ||
+      profile?.full_name ||
+      data.user?.full_name ||
+      data.user?.username ||
+      'User';
+
+    const normalizedRole = normalizeUserRole(data.role || profile?.role || data.user?.role) || 'owner';
+
+    const finalProfile: UserProfile = {
+      id: profile?.id,
+      name: realName,
+      full_name: realName,
+      email: cleanEmail || profile?.email || null,
+      mobile: profile?.mobile || data.user?.mobile || '',
+      address: profile?.address || null,
+      profile_pic_url: profile?.profile_pic_url || null,
+      role: normalizedRole,
+      role_display: data.role_display || profile?.role_display,
+      is_active: profile?.is_active ?? true,
+    };
+
+    return {
+      access_token: data.access_token,
+      token_type: data.token_type || 'bearer',
+      role: normalizedRole,
+      role_display: data.role_display || profile?.role_display,
+      user_name: realName,
+      mobile: profile?.mobile || data.user?.mobile || '',
+      email: cleanEmail,
+      must_change_password: data.must_change_password,
+      user: data.user,
+      profile: finalProfile,
+    };
+  },
+
   // 🟢 EMAIL + PASSWORD LOGIN (Brevo SMTP sends 6-digit verification code to email)
   loginWithEmail: async (email: string, password: string): Promise<EmailLoginResponse> => {
     const cleanEmail = email.trim().toLowerCase();
