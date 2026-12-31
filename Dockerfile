@@ -13,7 +13,7 @@ COPY . .
 # NEXT_PUBLIC_* values are written into the browser code at build time; the
 # running container cannot change them. Use the same backend as lib/axios.ts
 # unless a different API URL is explicitly provided at build time.
-ARG NEXT_PUBLIC_API_BASE_URL=https://189.72.178.35
+ARG NEXT_PUBLIC_API_BASE_URL=https://rice-mill-kongos-backend.onrender.com
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 # Firebase web config; empty values fall back to the staging project (lib/firebaseConfig.ts).
 ARG NEXT_PUBLIC_FIREBASE_API_KEY
