@@ -239,12 +239,12 @@ const ROLE_NAV_KEYS: Record<string, string[]> = {
   hr: ['overview', 'attendance', 'hr_labour', 'appointments'],
   accounts: ['overview', 'attendance', 'inward_settlement', 'accounts', 'reports', 'sales_dispatch', 'appointments'],
   gate_guard: ['overview', 'attendance', 'gate_entry', 'appointments'],
-  weighbridge: ['overview', 'attendance', 'weighbridge', 'inward_settlement', 'appointments'],
-  supervisor: ['overview', 'attendance', 'gate_entry', 'weighbridge', 'mandi_update', 'inward_settlement', 'paddy_stock', 'milling', 'finished_stock', 'appointments'],
-  godown_incharge: ['overview', 'attendance', 'paddy_stock', 'milling', 'appointments'],
+  weighbridge: ['overview', 'attendance', 'weighbridge', 'inward_settlement', 'sales_dispatch', 'appointments'],
+  supervisor: ['overview', 'attendance', 'gate_entry', 'weighbridge', 'mandi_update', 'inward_settlement', 'paddy_stock', 'milling', 'finished_stock', 'sales_dispatch', 'appointments'],
+  godown_incharge: ['overview', 'attendance', 'paddy_stock', 'milling', 'sales_dispatch', 'appointments'],
   checker: ['overview', 'attendance', 'inward_settlement', 'appointments'],
   milling: ['overview', 'attendance', 'milling', 'schedule', 'appointments'],
-  finished_stock: ['overview', 'attendance', 'finished_stock', 'appointments'],
+  finished_stock: ['overview', 'attendance', 'finished_stock', 'sales_dispatch', 'appointments'],
   sales_dispatch: ['overview', 'attendance', 'sales_dispatch', 'appointments'],
 };
 

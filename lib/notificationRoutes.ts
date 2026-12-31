@@ -16,6 +16,8 @@ const ROUTES: Record<string, [path: string, tab?: string]> = {
   FINISHED_PACKED: ['/dashboard/packaging'],
   SALES_ORDER_CREATED: ['/dashboard/sales'],
   DISPATCH_FINALIZED: ['/dashboard/sales'],
+  OUTBOUND_GATE_PASS: ['/dashboard/gate', 'exit'],
+  OUTBOUND_TRUCK_EXITED: ['/dashboard/sales', 'dispatches'],
   PAYMENT_POSTED: ['/dashboard/accounts'],
   RECEIPT_POSTED: ['/dashboard/accounts'],
   HR_STATEMENT_SUBMITTED: ['/dashboard/hr'],

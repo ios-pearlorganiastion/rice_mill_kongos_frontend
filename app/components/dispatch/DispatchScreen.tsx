@@ -1,10 +1,16 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ClipboardList, FileText, Loader2, Plus, Send, Trash2, Truck } from 'lucide-react';
 import accountsService from '../../../services/accountsService';
 import dispatchService from '../../../services/dispatchService';
 import packagingService from '../../../services/packagingService';
+import godownService from '../../../services/godownService';
+import { getStoredRole, subscribeToStorage } from '../../../services/authService';
+import type { VerifyStep } from '../../../services/dispatchService';
+import GatePassModal from './GatePassModal';
+import { OFFICE_ROLES, ROLE_VERIFY, VERIFY_STEPS, dispatchNo, hasExited, isVerified, passNo } from './dispatchFields';
 import { Field } from '../hr/HrUi';
 import {
   DataTable,
@@ -23,6 +29,7 @@ import {
   errMsg,
   formatINR,
   formatKg,
+  godownOptions,
   ghostBtnCls,
   idOptions,
   inputCls,
@@ -43,17 +50,29 @@ type Tab = 'orders' | 'dispatches';
 const CLOSED = /^(DISPATCHED|COMPLETED|CANCELLED|CLOSED|FULFILLED)$/i;
 const isOpen = (r: Row) => !CLOSED.test(String(pick(r, ['status']) ?? ''));
 const orderNo = (r: Row) => String(pick(r, ['order_number', 'order_no', 'so_number']) ?? `Order #${pick(r, ['id'])}`);
-const dispatchNo = (r: Row) => String(pick(r, ['dispatch_number', 'dispatch_no']) ?? `Dispatch #${pick(r, ['id'])}`);
 const skuLabel = (r: Row) => `${pick(r, ['sku_code']) ?? pick(r, ['id'])} · ${pick(r, ['name']) ?? ''}`.replace(/ · $/, '');
 
+const PAYMENT_MODES = ['CASH', 'UPI', 'RTGS', 'NEFT', 'IMPS', 'CHEQUE', 'CREDIT'].map((v) => ({ value: v, label: v }));
+
 export default function DispatchScreen() {
-  const [tab, setTab] = useState<Tab>('orders');
+  const role = useSyncExternalStore(subscribeToStorage, getStoredRole, () => '');
+  const office = OFFICE_ROLES.includes(role);
+  const steps = ROLE_VERIFY[role] ?? [];
+  const wantsDispatches = useSearchParams().get('tab') === 'dispatches';
+  const [chosenTab, setTab] = useState<Tab>(wantsDispatches ? 'dispatches' : 'orders');
+  // Godown / weighbridge / supervisor users only verify dispatches.
+  const tab: Tab = office ? chosenTab : 'dispatches';
+  const [verifying, setVerifying] = useState<{ row: Row; step: VerifyStep } | null>(null);
+  const [passFor, setPassFor] = useState<string | null>(null);
+  const [issuing, setIssuing] = useState<Row | null>(null);
   const { toast, setToast } = useToast();
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion((v) => v + 1);
 
-  const buyers = useLoad(() => accountsService.listParties({ party_type: 'BUYER' }), []);
-  const orders = useLoad(() => dispatchService.listOrders(), [version]);
+  const buyers = useLoad(async () => (office ? accountsService.listParties({ party_type: 'BUYER' }) : []), [office]);
+  const orders = useLoad(async () => (office ? dispatchService.listOrders() : []), [version, office]);
+  // Optional field: if this role cannot list godowns, the backend picks the godown from the FIFO batch.
+  const godowns = useLoad(async () => (office ? godownService.listGodowns().catch(() => []) : []), [office]);
 
   const [orderOpen, setOrderOpen] = useState(false);
   const [dispatchFor, setDispatchFor] = useState<string | null>(null);
@@ -69,11 +88,11 @@ export default function DispatchScreen() {
       <div>
         <h1 className="text-base font-bold text-slate-900 dark:text-white">Sales Orders &amp; Dispatch</h1>
         <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-          Buyer orders → loading slip → weighment &amp; LR → gate-out with automatic sales invoice
+          Order → loading slip → weighment &amp; LR → 3 checks → gate pass → truck exit → sales invoice
         </p>
       </div>
 
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      {office && <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <SubTabs<Tab>
           active={tab}
           onChange={setTab}
@@ -86,7 +105,7 @@ export default function DispatchScreen() {
           <PrimaryButton icon={<Plus className="w-4 h-4" />} onClick={() => setOrderOpen(true)}>New sales order</PrimaryButton>
           <PrimaryButton icon={<Truck className="w-4 h-4" />} onClick={() => setDispatchFor('')}>New dispatch</PrimaryButton>
         </div>
-      </div>
+      </div>}
 
       <ToastBar toast={toast} />
 
@@ -104,6 +123,11 @@ export default function DispatchScreen() {
       {tab === 'dispatches' && (
         <Dispatches
           key={`d${version}`}
+          office={office}
+          steps={steps}
+          onVerify={(row, step) => setVerifying({ row, step })}
+          onIssuePass={setIssuing}
+          onViewPass={setPassFor}
           onWeigh={setWeigh}
           onFinalize={setFinalizing}
           onView={(r) => setViewing({ title: dispatchNo(r), subtitle: 'Dispatch & loading slip', data: r })}
@@ -132,11 +156,16 @@ export default function DispatchScreen() {
             { name: 'transporter_name', label: 'Transporter', placeholder: 'Fast Freight' },
             { name: 'driver_name', label: 'Driver name', placeholder: 'Mohan' },
             { name: 'driver_phone', label: 'Driver phone', placeholder: '9876543210' },
+            { name: 'source_godown_id', label: 'Source godown', type: 'select', numeric: true, options: godownOptions(godowns.data ?? [], 'FINISHED_RICE'), hint: 'Leave blank to use the FIFO batch godown' },
+            { name: 'payment_mode', label: 'Payment mode', type: 'select', options: PAYMENT_MODES },
+            { name: 'advance_paid_amount', label: 'Advance paid (₹)', type: 'money' },
+            { name: 'notes', label: 'Notes', type: 'textarea' },
           ]}
           validate={(v) => (v.driver_phone && !/^\+?\d[\d\s-]{8,14}$/.test(v.driver_phone.trim()) ? 'Enter a valid driver phone number.' : null)}
           submitLabel="Create dispatch"
           onClose={() => setDispatchFor(null)}
           onSubmit={async (p) => {
+            if (p.advance_paid_amount !== undefined) p.advance_paid_amount = Number(p.advance_paid_amount);
             const res = await dispatchService.createDispatch({ ...p, vehicle_number: String(p.vehicle_number).toUpperCase().replace(/\s+/g, '') });
             const slip = pick(res, ['loading_slip_number']);
             setToast({ type: 'success', text: slip ? `Dispatch created. Loading slip: ${String(slip)}` : 'Dispatch created.' });
@@ -175,6 +204,64 @@ export default function DispatchScreen() {
           }}
         />
       )}
+      {verifying && verifying.step !== 'accounts' && (
+        <FormModal
+          title={`${VERIFY_STEPS.find((s) => s.step === verifying.step)?.label} check: ${dispatchNo(verifying.row)}`}
+          subtitle={verifying.step === 'godown' ? 'Confirm the bags and godown loaded onto the truck.' : 'Confirm the outbound tare and gross weighment.'}
+          fields={[{ name: 'notes', label: 'Notes', type: 'textarea' }]}
+          submitLabel="Verify"
+          onClose={() => setVerifying(null)}
+          onSubmit={async (p) => {
+            await dispatchService.verify(String(pick(verifying.row, ['id'])), verifying.step, p);
+            setToast({ type: 'success', text: 'Verification saved.' });
+            refresh();
+          }}
+        />
+      )}
+      {verifying && verifying.step === 'accounts' && (
+        <FormModal
+          title={`Payment check: ${dispatchNo(verifying.row)}`}
+          subtitle="Enter the total received so far, or approve the dispatch on credit."
+          initial={{
+            payment_mode: String(pick(verifying.row, ['payment_mode']) ?? ''),
+            advance_paid_amount: String(pick(verifying.row, ['advance_paid_amount']) ?? ''),
+            credit_approved: 'false',
+          }}
+          fields={[
+            { name: 'payment_mode', label: 'Payment mode', type: 'select', required: true, options: PAYMENT_MODES },
+            { name: 'advance_paid_amount', label: 'Amount received (₹)', type: 'money', required: true },
+            { name: 'credit_approved', label: 'Credit approved', type: 'select', required: true, options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Yes' }] },
+            { name: 'notes', label: 'Notes', type: 'textarea' },
+          ]}
+          submitLabel="Verify payment"
+          onClose={() => setVerifying(null)}
+          onSubmit={async (p) => {
+            await dispatchService.verify(String(pick(verifying.row, ['id'])), 'accounts', {
+              ...p,
+              advance_paid_amount: Number(p.advance_paid_amount),
+              credit_approved: p.credit_approved === 'true',
+            });
+            setToast({ type: 'success', text: 'Payment verified.' });
+            refresh();
+          }}
+        />
+      )}
+      {issuing && (
+        <FormModal
+          title={`Issue gate pass: ${dispatchNo(issuing)}`}
+          subtitle="Needs godown, weighbridge and accounts verification. The gate guard is notified."
+          fields={[]}
+          submitLabel="Issue gate pass"
+          onClose={() => setIssuing(null)}
+          onSubmit={async () => {
+            const id = String(pick(issuing, ['id']));
+            await dispatchService.issueGatePass(id);
+            setPassFor(id);
+            refresh();
+          }}
+        />
+      )}
+      {passFor && <GatePassModal dispatchId={passFor} onClose={() => setPassFor(null)} />}
       {finalizing && (
         <FinalizeModal
           dispatch={finalizing}
@@ -264,20 +351,82 @@ function Orders({
 
 /* ------------------------------------------------------------------ dispatches tab */
 
-function Dispatches({ onWeigh, onFinalize, onView }: { onWeigh: (r: Row) => void; onFinalize: (r: Row) => void; onView: (r: Row) => void }) {
+function Dispatches({
+  office,
+  steps,
+  onVerify,
+  onIssuePass,
+  onViewPass,
+  onWeigh,
+  onFinalize,
+  onView,
+}: {
+  office: boolean;
+  steps: VerifyStep[];
+  onVerify: (r: Row, step: VerifyStep) => void;
+  onIssuePass: (r: Row) => void;
+  onViewPass: (id: string) => void;
+  onWeigh: (r: Row) => void;
+  onFinalize: (r: Row) => void;
+  onView: (r: Row) => void;
+}) {
   const [status, setStatus] = useState('');
+  const [manualId, setManualId] = useState('');
   const { data, loading, error } = useLoad(() => dispatchService.listDispatches(), []);
   const all = (data ?? []) as Row[];
   const rows = status ? all.filter((r) => String(pick(r, ['status'])) === status) : all;
   const cols: Col[] = [
-    { header: 'Dispatch', keys: ['dispatch_number', 'dispatch_no', 'id'], strong: true },
-    { header: 'Loading slip', keys: ['loading_slip_number'] },
+    {
+      header: 'Dispatch',
+      keys: ['dispatch_number', 'dispatch_no', 'id'],
+      strong: true,
+      render: (r) => (
+        <div className="whitespace-nowrap">
+          <div>{String(pick(r, ['dispatch_number', 'dispatch_no', 'id']) ?? '—')}</div>
+          <div className="text-[10px] font-medium text-slate-500">{String(pick(r, ['loading_slip_number']) ?? '')}</div>
+        </div>
+      ),
+    },
     { header: 'Order', keys: ['order_number', 'sales_order_id'] },
-    { header: 'Vehicle', keys: ['vehicle_number'] },
-    { header: 'Driver', keys: ['driver_name'] },
-    { header: 'Transporter', keys: ['transporter_name'] },
+    {
+      header: 'Vehicle',
+      keys: ['vehicle_number'],
+      strong: true,
+      render: (r) => (
+        <div className="whitespace-nowrap">
+          <div>{String(pick(r, ['vehicle_number']) ?? '—')}</div>
+          <div className="text-[10px] font-medium text-slate-500">{String(pick(r, ['driver_name']) ?? '')}</div>
+        </div>
+      ),
+    },
+    { header: 'Loading slip', keys: ['loading_slip_number'], csvOnly: true },
+    { header: 'Driver', keys: ['driver_name'], csvOnly: true },
+    { header: 'Transporter', keys: ['transporter_name'], csvOnly: true },
+    { header: 'LR', keys: ['lr_number'], csvOnly: true },
     { header: 'Net weight', keys: ['net_weight_kg'], kind: 'kg' },
-    { header: 'LR', keys: ['lr_number'] },
+    { header: 'Payment', keys: ['payment_status'], kind: 'badge' },
+    {
+      header: 'Checks',
+      keys: ['_checks'],
+      render: (r) => (
+        <span className="flex gap-1">
+          {VERIFY_STEPS.map(({ step, short }) => (
+            <span
+              key={step}
+              title={`${short}: ${isVerified(r, step) ? 'verified' : 'pending'}`}
+              className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${
+                isVerified(r, step)
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  : 'border-slate-200 text-slate-400 dark:border-slate-700'
+              }`}
+            >
+              {isVerified(r, step) ? '✓ ' : ''}{short}
+            </span>
+          ))}
+        </span>
+      ),
+    },
+    { header: 'Gate pass', keys: ['gate_pass_number'], csvOnly: true },
     { header: 'Status', keys: ['status'], kind: 'badge' },
   ];
   return (
@@ -285,6 +434,18 @@ function Dispatches({ onWeigh, onFinalize, onView }: { onWeigh: (r: Row) => void
       title="Dispatches"
       actions={<FilterSelect label="Status" value={status} onChange={setStatus} options={distinct(all, ['status'])} />}
     >
+      {!office && error && (
+        // Fallback when this role may verify but may not list dispatches.
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <input className={`${inputCls} !w-40`} inputMode="numeric" aria-label="Dispatch ID" placeholder="Dispatch ID" value={manualId} onChange={(e) => setManualId(e.target.value.replace(/\D/g, ''))} />
+          {steps.map((step) => (
+            <SmallButton key={step} disabled={!manualId} onClick={() => onVerify({ id: Number(manualId) }, step)}>
+              Verify: {VERIFY_STEPS.find((s) => s.step === step)?.label}
+            </SmallButton>
+          ))}
+          <SmallButton disabled={!manualId} onClick={() => onViewPass(manualId)}>Gate pass</SmallButton>
+        </div>
+      )}
       <DataTable
         columns={cols}
         rows={rows}
@@ -293,15 +454,20 @@ function Dispatches({ onWeigh, onFinalize, onView }: { onWeigh: (r: Row) => void
         empty="No dispatches yet. Create one from a sales order."
         exportName="dispatches"
         actions={(r) => (
-          <>
+          <div className="flex min-w-[200px] flex-wrap justify-end gap-1.5">
             <SmallButton onClick={() => onView(r)}>Slip</SmallButton>
-            {isOpen(r) && (
+            {isOpen(r) && !hasExited(r) && !passNo(r) && (
               <>
-                <SmallButton onClick={() => onWeigh(r)}>Weighment &amp; LR</SmallButton>
-                <SmallButton onClick={() => onFinalize(r)}>Finalize</SmallButton>
+                {office && <SmallButton onClick={() => onWeigh(r)}>Weighment &amp; LR</SmallButton>}
+                {VERIFY_STEPS.filter((s) => steps.includes(s.step) && !isVerified(r, s.step)).map((s) => (
+                  <SmallButton key={s.step} onClick={() => onVerify(r, s.step)}>Verify {s.short.toLowerCase()}</SmallButton>
+                ))}
+                {office && <SmallButton onClick={() => onIssuePass(r)}>Issue gate pass</SmallButton>}
               </>
             )}
-          </>
+            {(passNo(r) || !('gate_pass_number' in r || 'gate_pass' in r)) && <SmallButton onClick={() => onViewPass(String(pick(r, ['id'])))}>Gate pass</SmallButton>}
+            {office && isOpen(r) && <SmallButton onClick={() => onFinalize(r)}>Finalize</SmallButton>}
+          </div>
         )}
       />
     </Panel>
@@ -328,6 +494,11 @@ function FinalizeModal({ dispatch, onClose, onDone }: { dispatch: Row; onClose: 
     <Modal title={`Finalize ${dispatchNo(dispatch)}`} subtitle="Gate-out" onClose={onClose} size="sm">
       <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300">
         <p>This marks the dispatch as <b>DISPATCHED</b>, deducts the reserved finished stock, and automatically creates the sales invoice in Accounts. It cannot be undone.</p>
+        {!hasExited(dispatch) && (
+          <p className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 px-3 py-2 text-amber-800 dark:text-amber-300 font-semibold">
+            The gate guard has not verified this truck&apos;s exit yet.
+          </p>
+        )}
         {!hasWeight && (
           <p className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 px-3 py-2 text-amber-800 dark:text-amber-300 font-semibold">
             No weighment recorded yet. Record tare / gross weight and the LR first unless you are sure.

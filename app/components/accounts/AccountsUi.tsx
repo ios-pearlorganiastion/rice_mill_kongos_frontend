@@ -302,9 +302,14 @@ export interface Col {
   keys: string[];
   kind?: 'text' | 'money' | 'date' | 'kg' | 'badge' | 'int' | 'age' | 'days';
   strong?: boolean;
+  /** Custom cell content. `keys` is still used for CSV export. */
+  render?: (row: Row) => React.ReactNode;
+  /** Left out of the table, still included in the CSV export. */
+  csvOnly?: boolean;
 }
 
 function cellValue(row: Row, c: Col): React.ReactNode {
+  if (c.render) return c.render(row);
   const v = pick(row, c.keys);
   if (v === undefined) return <span className="text-slate-400">—</span>;
   switch (c.kind) {
@@ -360,6 +365,7 @@ export function DataTable({
   exportName?: string;
 }) {
   const right = (c: Col) => c.kind === 'money' || c.kind === 'kg' || c.kind === 'int';
+  const shownCols = columns.filter((c) => !c.csvOnly);
   return (
     <div className="space-y-2">
       <ErrorBanner text={error} />
@@ -378,7 +384,7 @@ export function DataTable({
         <table className="w-full text-xs">
           <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400">
             <tr>
-              {columns.map((c) => (
+              {shownCols.map((c) => (
                 <th key={c.header} className={`px-3 py-2.5 font-bold whitespace-nowrap ${right(c) ? 'text-right' : 'text-left'}`}>
                   {c.header}
                 </th>
@@ -403,7 +409,7 @@ export function DataTable({
             ) : (
               rows.map((r, i) => (
                 <tr key={String(pick(r, ['id', 'record_id']) ?? i) + i} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                  {columns.map((c) => (
+                  {shownCols.map((c) => (
                     <td
                       key={c.header}
                       className={`px-3 py-2.5 ${right(c) ? 'text-right' : ''} ${c.strong ? 'font-semibold text-slate-900 dark:text-white' : ''}`}

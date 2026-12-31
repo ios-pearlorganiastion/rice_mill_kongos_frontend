@@ -116,6 +116,7 @@ export function DetailModal({
   footer?: React.ReactNode;
 }) {
   const scalars = Object.entries(data).filter(([, v]) => isPrimitive(v) && v !== null && v !== '');
+  const visible = scalars.filter(([k]) => !/^barcode(_image)?$/.test(k));
   const arrays = Object.entries(data).filter(([, v]) => Array.isArray(v) && v.length > 0 && typeof v[0] === 'object');
   const colsFor = (rows: Row[]): Col[] =>
     Object.keys(rows[0])
@@ -126,7 +127,7 @@ export function DetailModal({
     <Modal title={title} subtitle={subtitle} onClose={onClose} size="lg">
       <div className="space-y-4">
         <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 text-xs">
-          {scalars.map(([k, v]) => (
+          {visible.map(([k, v]) => (
             <div key={k}>
               <dt className="text-[11px] font-semibold text-slate-500">{titleCase(k)}</dt>
               <dd className="font-semibold text-slate-900 dark:text-white break-words">{String(v)}</dd>

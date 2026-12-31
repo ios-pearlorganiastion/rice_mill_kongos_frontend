@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ShieldCheck, Search, RefreshCw, Truck, Clock, CheckCircle2, AlertCircle, Pencil, Trash2 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { gateService, canModifyGateEntry, type GateEntryResponse } from '../../../services/gateService';
@@ -8,11 +9,41 @@ import { EditGateEntryModal, DeleteGateEntryModal } from '../../components/GateE
 import type { InwardTruck } from '../../../services/weighbridgeService';
 import { extractErrorMessage, formatDateTime, formatKg, splitDateTime } from '../../../lib/inward';
 import InwardStatusBadge from '../../components/InwardStatusBadge';
+import OutboundExit from '../../components/dispatch/OutboundExit';
+import { SubTabs } from '../../components/production/ProdKit';
 
 const inputClass =
   'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-600 placeholder:font-normal outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/25 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400';
 
-export default function GateEntryPage() {
+type GateTab = 'entry' | 'exit';
+
+function GateTabs() {
+  const router = useRouter();
+  const tab: GateTab = useSearchParams().get('tab') === 'exit' ? 'exit' : 'entry';
+  return (
+    <div className="max-w-7xl space-y-4">
+      <SubTabs<GateTab>
+        active={tab}
+        onChange={(k) => router.replace(k === 'exit' ? '/dashboard/gate?tab=exit' : '/dashboard/gate')}
+        tabs={[
+          { key: 'entry', label: 'Inward entry' },
+          { key: 'exit', label: 'Outbound exit' },
+        ]}
+      />
+      {tab === 'exit' ? <OutboundExit /> : <InwardGateEntry />}
+    </div>
+  );
+}
+
+export default function GatePage() {
+  return (
+    <Suspense>
+      <GateTabs />
+    </Suspense>
+  );
+}
+
+function InwardGateEntry() {
   const { accent } = useTheme();
 
   const [vehicleNumber, setVehicleNumber] = useState('');
