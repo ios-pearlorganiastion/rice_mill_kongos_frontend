@@ -15,7 +15,7 @@ const tk = (token: string) => encodeURIComponent(token.trim());
 export const INWARD_SETTLEMENT_ENDPOINTS = {
   laborRates: '/inward/rates/labor', // GET, PUT
   godownUnloading: (token: string) => `/inward/${tk(token)}/godown-unloading`, // GET
-  unloading: (token: string) => `/inward/${tk(token)}/unloading`, // POST
+  unloading: (token: string) => `/inward/${tk(token)}/godown-unloading`, // POST
   initialQc: (token: string) => `/inward/${tk(token)}/initial-qc`, // POST
   finalQc: (token: string) => `/inward/${tk(token)}/final-qc`, // POST
   qcSummary: (token: string) => `/inward/${tk(token)}/qc-summary`, // GET
