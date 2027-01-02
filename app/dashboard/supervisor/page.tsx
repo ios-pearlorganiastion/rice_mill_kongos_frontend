@@ -7,7 +7,7 @@ import { weighbridgeService, type InwardTruck } from '../../../services/weighbri
 import { supervisorService } from '../../../services/supervisorService';
 import { extractErrorMessage, formatDateTime, formatKg } from '../../../lib/inward';
 import InwardStatusBadge from '../../components/InwardStatusBadge';
-import SupervisorDashboardCards from '../../components/SupervisorDashboardCards';
+import SupervisorDashboardCards from '../../components/dashboard/SupervisorDashboardCards';
 
 const inputClass =
   'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-600 placeholder:font-normal outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-500/25 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400';
@@ -26,6 +26,7 @@ export default function SupervisorMandiPage() {
   const [isLoadingList, setIsLoadingList] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [kpiRefresh, setKpiRefresh] = useState(0);
 
   // Supervisor works on trucks that already passed the gate.
   const loadTrucks = useCallback(async () => {
@@ -72,6 +73,7 @@ export default function SupervisorMandiPage() {
       setToken('');
       setMandiName('');
       setRemarks('');
+      setKpiRefresh((k) => k + 1);
       void loadTrucks();
     } catch (err) {
       setError(extractErrorMessage(err));
@@ -90,7 +92,7 @@ export default function SupervisorMandiPage() {
 
   return (
     <div className="space-y-6">
-      <SupervisorDashboardCards />
+      <SupervisorDashboardCards refreshKey={kpiRefresh} />
 
       <div>
         <div className="flex flex-wrap items-center gap-2">

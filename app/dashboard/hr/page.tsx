@@ -10,7 +10,7 @@ import {
 import { useLanguage } from '../../context/LanguageContext';
 
 // Leaf-level Island Architecture: lazy-load heavy management modules into separate parallel chunks
-const HrAttendanceManagement = dynamic(() => import('../../components/HrAttendanceManagement'), {
+const HrAttendanceManagement = dynamic(() => import('../../components/hr/HrAttendanceManagement'), {
   loading: () => (
     <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-8 h-96 animate-pulse flex items-center justify-center text-slate-400 text-sm font-medium">
       Loading Attendance Management Module...
@@ -19,7 +19,7 @@ const HrAttendanceManagement = dynamic(() => import('../../components/HrAttendan
   ssr: false,
 });
 
-const HrStaffManagement = dynamic(() => import('../../components/HrStaffManagement'), {
+const HrStaffManagement = dynamic(() => import('../../components/hr/HrStaffManagement'), {
   loading: () => (
     <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-8 h-96 animate-pulse flex items-center justify-center text-slate-400 text-sm font-medium">
       Loading Staff Management Module...
@@ -28,7 +28,7 @@ const HrStaffManagement = dynamic(() => import('../../components/HrStaffManageme
   ssr: false,
 });
 
-const HrDepartmentsDesignations = dynamic(() => import('../../components/HrDepartmentsDesignations'), {
+const HrDepartmentsDesignations = dynamic(() => import('../../components/hr/HrDepartmentsDesignations'), {
   loading: () => (
     <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-8 h-64 animate-pulse flex items-center justify-center text-slate-400 text-sm font-medium">
       Loading Departments &amp; Designations...
@@ -37,7 +37,7 @@ const HrDepartmentsDesignations = dynamic(() => import('../../components/HrDepar
   ssr: false,
 });
 
-const HrRolesManagement = dynamic(() => import('../../components/HrRolesManagement'), {
+const HrRolesManagement = dynamic(() => import('../../components/hr/HrRolesManagement'), {
   loading: () => (
     <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111726] p-8 h-64 animate-pulse flex items-center justify-center text-slate-400 text-sm font-medium">
       Loading Roles Management...

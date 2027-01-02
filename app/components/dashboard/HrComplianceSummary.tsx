@@ -2,7 +2,7 @@
 
 import React from 'react';
 import type { HrDashboard } from '../../../services/attendanceService';
-import { Section, Tiles, count, panelCls } from './DashboardKit';
+import { Section, Tiles, count, panelCls } from './DashboardUi';
 
 /** KYC / monthly statement counts and shift-wise headcount. */
 export default function HrComplianceSummary({ data }: { data: HrDashboard }) {

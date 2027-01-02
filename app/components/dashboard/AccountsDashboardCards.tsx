@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { dashboardService } from '../../../services/dashboardService';
-import { DashboardHeader, ErrorNote, Section, Tiles, count, money, panelCls, useDashboard } from './DashboardKit';
+import { DashboardHeader, ErrorNote, Section, Tiles, count, money, panelCls, useDashboard } from './DashboardUi';
 
 // Field names inside bank_accounts[] are not listed in the guide, so common variants are accepted.
 const first = (row: Record<string, unknown>, keys: string[]) =>

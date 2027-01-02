@@ -1,4 +1,4 @@
-import { createHttp, type Row } from './moduleHttp';
+import { createHttp, type Row } from './moduleApiClient';
 
 /**
  * Phase 1 - Paddy Stock & Godown (FIFO)  ·  /godown

@@ -16,11 +16,11 @@ import {
   weighbridgeService,
   type InwardTruck,
   type WeighbridgeDashboard,
-} from '../../services/weighbridgeService';
-import { extractErrorMessage, formatKg } from '../../lib/inward';
-import { useTheme } from '../context/ThemeContext';
-import InwardStatusBadge from './InwardStatusBadge';
-import { GodownStockSummary, Tiles, count } from './dashboard/DashboardKit';
+} from '../../../services/weighbridgeService';
+import { extractErrorMessage, formatKg } from '../../../lib/inward';
+import { useTheme } from '../../context/ThemeContext';
+import InwardStatusBadge from '../InwardStatusBadge';
+import { GodownStockSummary, Tiles, count } from './DashboardUi';
 
 function formatWeightNum(val?: number | string | null): string {
   if (val === null || val === undefined || val === '') return '—';

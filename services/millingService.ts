@@ -1,5 +1,5 @@
 import api from '../lib/axios';
-import { createHttp, type Row } from './moduleHttp';
+import { createHttp, type Row } from './moduleApiClient';
 
 /**
  * Phase 2 - Milling Production  ·  /milling
@@ -56,8 +56,10 @@ export const millingService = {
     const a = document.createElement('a');
     a.href = url;
     a.download = 'production-summary.csv';
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 };
 

@@ -31,7 +31,7 @@ import {
   type Option,
   type Row,
   type Values,
-} from '../production/ProdKit';
+} from '../production/ProductionUi';
 
 type Tab = 'stock' | 'skus' | 'masters' | 'movements';
 type Modal = 'pack' | 'transfer' | 'adjust' | 'sku' | 'brand' | 'grade' | 'type' | null;

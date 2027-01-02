@@ -1,4 +1,4 @@
-import { pick, type Row } from '../production/ProdKit';
+import { pick, type Row } from '../production/ProductionUi';
 import type { VerifyStep } from '../../../services/dispatchService';
 
 /** Field readers for dispatch / gate pass records. Several key names are accepted for each value. */

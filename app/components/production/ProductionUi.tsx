@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import godownService, { type Godown } from '../../../services/godownService';
-import type { Row } from '../../../services/moduleHttp';
+import type { Row } from '../../../services/moduleApiClient';
 import {
   DataTable,
   Modal,

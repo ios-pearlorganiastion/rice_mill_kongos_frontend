@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { ArrowLeftRight, Gauge, History, Layers, ListChecks, Plus, Scale, Warehouse } from 'lucide-react';
-import AutoReport from '../AutoReport';
+import AutoReport from '../GenericReportTable';
 import godownService, { GODOWN_TYPES } from '../../../services/godownService';
 import {
   DataTable,
@@ -33,7 +33,7 @@ import {
   type GodownsState,
   type Row,
   type Values,
-} from '../production/ProdKit';
+} from '../production/ProductionUi';
 import inwardSettlementService from '../../../services/inwardSettlementService';
 
 type Tab = 'queue' | 'lots' | 'summary' | 'godowns' | 'movements' | 'analytics';

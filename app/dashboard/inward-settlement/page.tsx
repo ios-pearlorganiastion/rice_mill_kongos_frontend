@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import godownService from '../../../services/godownService';
-import AutoReport from '../../components/AutoReport';
+import AutoReport from '../../components/GenericReportTable';
 import InwardTokenSelect from '../../components/InwardTokenSelect';
 import { getStoredRole, subscribeToStorage } from '../../../services/authService';
 import {

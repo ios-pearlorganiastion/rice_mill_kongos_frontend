@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { dashboardService } from '../../../services/dashboardService';
-import { DashboardHeader, ErrorNote, GodownStockSummary, Section, Tiles, count, kg, money, percent, useDashboard } from './DashboardKit';
+import { DashboardHeader, ErrorNote, GodownStockSummary, Section, Tiles, count, kg, money, percent, useDashboard } from './DashboardUi';
 
 /** GET /dashboard/overview - home screen for owner and roles without a dedicated dashboard. */
 export default function OverviewDashboard() {

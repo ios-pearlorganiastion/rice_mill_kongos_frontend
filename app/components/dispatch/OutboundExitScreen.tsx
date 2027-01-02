@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, LogOut, RefreshCw, ScanLine, Truck } from 'lucide-react';
 import dispatchService from '../../../services/dispatchService';
-import { DataTable, FormModal, Panel, PrimaryButton, SmallButton, StatCard, ToastBar, inputCls, pick, useLoad, useToast, type Col, type Row } from '../production/ProdKit';
+import { DataTable, FormModal, Panel, PrimaryButton, SmallButton, StatCard, ToastBar, inputCls, pick, useLoad, useToast, type Col, type Row } from '../production/ProductionUi';
 import { dispatchId, hasExited, passNo } from './dispatchFields';
 import GatePassModal from './GatePassModal';
 

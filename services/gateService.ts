@@ -1,5 +1,5 @@
 import api from '../lib/axios';
-import { clean, rowsOf, type Row } from './moduleHttp';
+import { clean, rowsOf, type Row } from './moduleApiClient';
 import { dateParams, type GodownStock } from './dashboardService';
 import type { InwardListResponse, InwardTruck } from './weighbridgeService';
 

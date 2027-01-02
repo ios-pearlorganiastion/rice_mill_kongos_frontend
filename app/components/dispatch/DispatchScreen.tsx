@@ -43,7 +43,7 @@ import {
   useToast,
   type Col,
   type Row,
-} from '../production/ProdKit';
+} from '../production/ProductionUi';
 
 type Tab = 'orders' | 'dispatches';
 

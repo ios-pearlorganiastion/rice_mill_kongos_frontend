@@ -12,7 +12,7 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme } from '../../context/ThemeContext';
 import {
   ACCOUNT_REGEX,
   HIRE_ROLES,
@@ -23,8 +23,8 @@ import {
   type StaffDetail,
   type StaffListItem,
   type UpdateStaffPayload,
-} from '../../services/staffService';
-import { hrMasterService, type Department, type Designation, type HrRole } from '../../services/hrMasterService';
+} from '../../../services/staffService';
+import { hrMasterService, type Department, type Designation, type HrRole } from '../../../services/hrMasterService';
 import {
   ConfirmDialog,
   DocThumb,
@@ -40,7 +40,7 @@ import {
   iconBtnCls,
   inputCls,
   useToast,
-} from './hr/HrUi';
+} from './HrUi';
 
 const PAGE_SIZE = 20;
 
@@ -184,6 +184,8 @@ export default function HrStaffManagement({ rolesRefreshKey = 0 }: { rolesRefres
   const [deleteTarget, setDeleteTarget] = useState<StaffListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [deactivateTarget, setDeactivateTarget] = useState<StaffListItem | null>(null);
+  const [deactivateError, setDeactivateError] = useState('');
 
   const requestSeq = useRef(0);
 
@@ -270,20 +272,32 @@ export default function HrStaffManagement({ rolesRefreshKey = 0 }: { rolesRefres
     loadStaff();
   }, [loadStaff]);
 
-  const handleToggleStatus = async (row: StaffListItem) => {
-    if (busyId !== null) return;
-    const next = !row.is_active;
-    if (!next && !window.confirm(`Deactivate ${row.full_name}? They will no longer be able to access the app.`)) return;
+  const applyStatus = async (row: StaffListItem, next: boolean) => {
     setBusyId(row.user_id);
+    setDeactivateError('');
     try {
       const res = await staffService.setStatus(row.user_id, next);
       setItems((prev) => prev.map((r) => (r.user_id === row.user_id ? { ...r, is_active: res.is_active ?? next } : r)));
       setToast({ type: 'success', text: res.detail || `${row.full_name} ${next ? 'activated' : 'deactivated'}.` });
+      setDeactivateTarget(null);
     } catch (err) {
-      setToast({ type: 'error', text: extractStaffError(err) });
+      const msg = extractStaffError(err);
+      setToast({ type: 'error', text: msg });
+      setDeactivateError(msg);
     } finally {
       setBusyId(null);
     }
+  };
+
+  const handleToggleStatus = async (row: StaffListItem) => {
+    if (busyId !== null) return;
+    const next = !row.is_active;
+    if (!next) {
+      setDeactivateError('');
+      setDeactivateTarget(row);
+      return;
+    }
+    await applyStatus(row, next);
   };
 
   const handleDelete = async () => {
@@ -530,6 +544,18 @@ export default function HrStaffManagement({ rolesRefreshKey = 0 }: { rolesRefres
       )}
 
       {viewId !== null && <StaffViewModal id={viewId} onClose={() => setViewId(null)} />}
+
+      {deactivateTarget && (
+        <ConfirmDialog
+          title="Deactivate staff?"
+          message={<><span className="font-bold">{deactivateTarget.full_name}</span> will no longer be able to access the app until reactivated.</>}
+          confirmText="Deactivate"
+          busy={busyId === deactivateTarget.user_id}
+          error={deactivateError}
+          onCancel={() => setDeactivateTarget(null)}
+          onConfirm={() => void applyStatus(deactivateTarget, false)}
+        />
+      )}
 
       {deleteTarget && (
         <ConfirmDialog

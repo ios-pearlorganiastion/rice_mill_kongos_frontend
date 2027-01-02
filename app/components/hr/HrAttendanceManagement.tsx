@@ -21,7 +21,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme } from '../../context/ThemeContext';
 import {
   attendanceService,
   extractAttendanceError,
@@ -33,11 +33,11 @@ import {
   type PunchMethod,
   type Shift,
   type ShiftAssignment,
-} from '../../services/attendanceService';
-import HrComplianceSummary from './dashboard/HrComplianceSummary';
-import { staffService, type StaffListItem } from '../../services/staffService';
-import { MapLink, SelfieThumb, resolveMapUrl } from './AttendanceProof';
-import { ConfirmDialog } from './hr/HrUi';
+} from '../../../services/attendanceService';
+import HrComplianceSummary from '../dashboard/HrComplianceSummary';
+import { staffService, type StaffListItem } from '../../../services/staffService';
+import { MapLink, SelfieThumb, resolveMapUrl } from '../AttendanceProof';
+import { ConfirmDialog } from './HrUi';
 
 /* ----------------------------- helpers ----------------------------- */
 

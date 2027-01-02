@@ -1,4 +1,4 @@
-import { createHttp, type Row } from './moduleHttp';
+import { createHttp, type Row } from './moduleApiClient';
 import { rowsOf } from './accountsService';
 
 /**

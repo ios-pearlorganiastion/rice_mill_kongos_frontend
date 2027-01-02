@@ -18,6 +18,7 @@ export default function ReportsProfitLossPage() {
 
   // Period Selector State
   const [period, setPeriod] = useState<'month' | 'september' | 'year'>('month');
+  const [notice, setNotice] = useState<string | null>(null);
 
   const statementsList = [
     {
@@ -45,6 +46,21 @@ export default function ReportsProfitLossPage() {
   return (
     <div className="space-y-6 max-w-7xl animate-in fade-in duration-200">
       {/* 0. Top Action Bar with Filters, Print & Download PDF */}
+      {notice && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <span>{notice}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="cursor-pointer font-bold underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
         
 
@@ -96,7 +112,7 @@ export default function ReportsProfitLossPage() {
           {/* Download PDF Button */}
           <button
             type="button"
-            onClick={() => alert('Downloading official PDF report...')}
+            onClick={() => setNotice('Use the Print button to save this report as PDF.')}
             className="px-4 py-2 rounded-xl text-white text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer transition-transform active:scale-95 hover:opacity-95"
             style={{ backgroundColor: accent?.primary || '#0d9488' }}
           >
@@ -322,13 +338,13 @@ export default function ReportsProfitLossPage() {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => alert(`Opening ${st.title} statement...`)}
+                    onClick={() => setNotice(`${st.title} statement preview is not connected to a backend export yet.`)}
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                   >
                     {t('ui_69bd4ef9fbd0')}</button>
                   <button
                     type="button"
-                    onClick={() => alert(`Downloading ${st.title} Excel/PDF...`)}
+                    onClick={() => setNotice(`${st.title} download is not connected to a backend export yet.`)}
                     className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                     title={t('ui_77eb0251023a')}
                   >

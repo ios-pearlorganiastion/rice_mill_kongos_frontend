@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import attendanceService from '../../../services/attendanceService';
 import HrComplianceSummary from './HrComplianceSummary';
-import { DashboardHeader, ErrorNote, Tiles, count, useDashboard } from './DashboardKit';
+import { DashboardHeader, ErrorNote, Tiles, count, useDashboard } from './DashboardUi';
 
 /** GET /attendance/hr/dashboard - home screen for the HR role. */
 export default function HrLiveDashboard() {

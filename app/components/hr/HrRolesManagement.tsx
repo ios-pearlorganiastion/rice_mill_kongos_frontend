@@ -2,9 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Lock, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext';
-import { extractStaffError } from '../../services/staffService';
-import { hrMasterService, type HrRole } from '../../services/hrMasterService';
+import { useTheme } from '../../context/ThemeContext';
+import { extractStaffError } from '../../../services/staffService';
+import { hrMasterService, type HrRole } from '../../../services/hrMasterService';
 import {
   ConfirmDialog,
   ErrorBanner,
@@ -16,7 +16,7 @@ import {
   iconBtnCls,
   inputCls,
   useToast,
-} from './hr/HrUi';
+} from './HrUi';
 
 export default function HrRolesManagement({ onRolesChanged }: { onRolesChanged?: () => void }) {
   const { accent } = useTheme();

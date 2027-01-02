@@ -1,6 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { DataTable, ErrorBanner, errMsg, titleCase, type Row } from './production/ProdKit';
+import { DataTable, ErrorBanner, errMsg, titleCase, type Row } from './production/ProductionUi';
 
 function View({ data }: { data: unknown }) {
   if (Array.isArray(data)) {

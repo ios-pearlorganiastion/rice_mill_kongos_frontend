@@ -3,7 +3,7 @@
 import React from 'react';
 import { Loader2, Printer } from 'lucide-react';
 import dispatchService from '../../../services/dispatchService';
-import { Badge, ErrorBanner, Modal, PrimaryButton, formatINR, formatKg, ghostBtnCls, pick, titleCase, useLoad, type Row } from '../production/ProdKit';
+import { Badge, ErrorBanner, Modal, PrimaryButton, formatINR, formatKg, ghostBtnCls, pick, titleCase, useLoad, type Row } from '../production/ProductionUi';
 import { formatDateTime } from '../../../lib/inward';
 
 /** The backend sends the barcode as Base64, with or without the data: prefix. */

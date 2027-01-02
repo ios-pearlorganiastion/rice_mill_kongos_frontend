@@ -3,10 +3,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { RefreshCw, Truck, UserCheck, Clock, Warehouse, Scale, ChevronRight } from 'lucide-react';
-import { gateService, type GateGuardDashboard as DashboardData } from '../../services/gateService';
-import { extractErrorMessage, splitDateTime } from '../../lib/inward';
-import InwardStatusBadge from './InwardStatusBadge';
-import { GodownStockSummary, Tiles, count } from './dashboard/DashboardKit';
+import { gateService, type GateGuardDashboard as DashboardData } from '../../../services/gateService';
+import { extractErrorMessage, splitDateTime } from '../../../lib/inward';
+import InwardStatusBadge from '../InwardStatusBadge';
+import { GodownStockSummary, Tiles, count } from './DashboardUi';
 
 export default function GateGuardDashboard() {
   const [date, setDate] = useState('');

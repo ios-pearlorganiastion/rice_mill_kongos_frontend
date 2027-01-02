@@ -1,6 +1,6 @@
 'use client';
 
-import AutoReport from '../AutoReport';
+import AutoReport from '../GenericReportTable';
 import React, { useMemo, useState } from 'react';
 import { Cog, Gauge, Layers, Loader2, Play, Plus, Wheat } from 'lucide-react';
 import attendanceService from '../../../services/attendanceService';
@@ -38,7 +38,7 @@ import {
   type Col,
   type GodownsState,
   type Row,
-} from '../production/ProdKit';
+} from '../production/ProductionUi';
 
 type Tab = 'batches' | 'machines' | 'stock' | 'report';
 
@@ -98,7 +98,17 @@ export default function MillingScreen() {
       {tab === 'stock' && <AutoReport load={millingService.outputStock} />}
       {tab === 'report' && (
         <div className="space-y-3">
-          <button type="button" className="cursor-pointer text-xs font-bold underline" onClick={() => void millingService.downloadProductionSummaryCsv().catch(() => alert('CSV export failed'))}>Export CSV</button>
+          <button
+            type="button"
+            className="cursor-pointer text-xs font-bold underline"
+            onClick={() =>
+              void millingService.downloadProductionSummaryCsv().catch((err) =>
+                setToast({ type: 'error', text: errMsg(err) || 'CSV export failed.' }),
+              )
+            }
+          >
+            Export CSV
+          </button>
           <AutoReport load={millingService.productionSummary} />
         </div>
       )}

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { dashboardService } from '../../../services/dashboardService';
-import { DashboardHeader, ErrorNote, Section, Tiles, panelCls, useDashboard } from './DashboardKit';
+import { DashboardHeader, ErrorNote, Section, Tiles, panelCls, useDashboard } from './DashboardUi';
 
 const label = (key: string) => key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 const show = (v: unknown) =>

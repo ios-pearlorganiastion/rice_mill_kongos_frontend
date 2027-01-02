@@ -2,15 +2,15 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, ClipboardList, MapPinned, RefreshCw, Scale, ShieldCheck } from 'lucide-react';
-import { supervisorService, type SupervisorDashboard } from '../../services/supervisorService';
-import { extractErrorMessage } from '../../lib/inward';
-import { GodownStockSummary, Section, Tiles, count, kg } from './dashboard/DashboardKit';
+import { supervisorService, type SupervisorDashboard } from '../../../services/supervisorService';
+import { extractErrorMessage } from '../../../lib/inward';
+import { GodownStockSummary, Section, Tiles, count, kg } from './DashboardUi';
 
 /**
  * Supervisor KPI cards - GET /staff/supervisor/dashboard?target_date=YYYY-MM-DD
  * (alias GET /supervisor/inward/dashboard). Roles: supervisor, admin, owner.
  */
-export default function SupervisorDashboardCards() {
+export default function SupervisorDashboardCards({ refreshKey = 0 }: { refreshKey?: number }) {
   const [date, setDate] = useState(''); // '' = server default (today)
   const [data, setData] = useState<SupervisorDashboard | null>(null);
   const [loading, setLoading] = useState(true);
@@ -31,7 +31,7 @@ export default function SupervisorDashboardCards() {
   useEffect(() => {
     const timer = window.setTimeout(() => void load(date), 0);
     return () => window.clearTimeout(timer);
-  }, [date, load]);
+  }, [date, load, refreshKey]);
 
   const n = (v?: number) => (v ?? 0).toLocaleString('en-IN');
   const pendingMandi = data?.pending_mandi_update_count ?? 0;

@@ -2,13 +2,13 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, Briefcase, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext';
-import { extractStaffError } from '../../services/staffService';
+import { useTheme } from '../../context/ThemeContext';
+import { extractStaffError } from '../../../services/staffService';
 import {
   hrMasterService,
   type Department,
   type Designation,
-} from '../../services/hrMasterService';
+} from '../../../services/hrMasterService';
 import {
   ConfirmDialog,
   ErrorBanner,
@@ -21,7 +21,7 @@ import {
   iconBtnCls,
   inputCls,
   useToast,
-} from './hr/HrUi';
+} from './HrUi';
 
 type Editing =
   | { kind: 'department'; item: Department | null }
