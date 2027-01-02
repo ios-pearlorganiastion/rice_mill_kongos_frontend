@@ -455,10 +455,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [normalizedRole]);
 
   const isRouteAllowed = useMemo(() => {
-    if (!normalizedRole || normalizedRole === 'owner') return true;
+    if (normalizedRole === 'owner') return true;
     if (pathname === '/dashboard' || pathname === '/dashboard/settings' || pathname.startsWith('/dashboard/attendance')) {
       return true;
     }
+    if (!normalizedRole) return false;
     return visibleNavGroups.some((group) =>
       group.items.some((item) =>
         item.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.href)
@@ -487,7 +488,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     ROLE_LABELS[normalizedRole] ||
     (normalizedRole
       ? normalizedRole.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-      : 'Owner');
+      : 'User');
 
   if (isAuthChecking || !isRouteAllowed) {
     return (

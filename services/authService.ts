@@ -147,7 +147,7 @@ export function getStoredRole(): string {
     }
   }
 
-  return normalizeUserRole(localStorage.getItem('kognos_role')) || 'owner';
+  return normalizeUserRole(localStorage.getItem('kognos_role')) || '';
 }
 
 export const authService = {
@@ -170,7 +170,7 @@ export const authService = {
       data.user?.username ||
       'User';
 
-    const normalizedRole = normalizeUserRole(data.role || profile?.role || data.user?.role) || 'owner';
+    const normalizedRole = normalizeUserRole(data.role || profile?.role || data.user?.role) || '';
 
     const finalProfile: UserProfile = {
       id: profile?.id,
@@ -231,7 +231,7 @@ export const authService = {
       data.user?.username ||
       'User';
 
-    const normalizedRole = normalizeUserRole(data.role || profile?.role || data.user?.role) || 'owner';
+    const normalizedRole = normalizeUserRole(data.role || profile?.role || data.user?.role) || '';
 
     const finalProfile: UserProfile = {
       id: profile?.id,
@@ -269,7 +269,7 @@ export const authService = {
       mobile: cleanMobile,
     });
 
-    const detectedRole = normalizeUserRole(res.data.role) || 'owner';
+    const detectedRole = normalizeUserRole(res.data.role) || '';
     return { data: res.data, detectedType: detectedRole };
   },
 
@@ -295,7 +295,7 @@ export const authService = {
       data.user?.username ||
       'User';
 
-    const normalizedRole = normalizeUserRole(data.role || profile?.role || data.user?.role) || 'owner';
+    const normalizedRole = normalizeUserRole(data.role || profile?.role || data.user?.role) || '';
 
     const finalProfile: UserProfile = {
       id: profile?.id,
